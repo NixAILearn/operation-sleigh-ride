@@ -1,12 +1,12 @@
 // Wires the simulated mission to the globe and the mission control panels.
 
-import { loadData, Timeline, fmtBig, fmtInt, fmtTime, fmtDay, MIN } from './mission.js?v=5';
-import { SleighGlobe } from './globe.js?v=5';
-import { avatarSVG } from './elves.js?v=5';
-import { AgentNetwork } from './network.js?v=5';
-import { Inspector } from './inspector.js?v=5';
-import { loadCities, searchCities, cityCardHTML, statusText, localArrival } from './cityfinder.js?v=5';
-import { toolLine, brainInfo } from './aiview.js?v=5';
+import { loadData, Timeline, fmtBig, fmtInt, fmtTime, fmtDay, MIN } from './mission.js?v=6';
+import { SleighGlobe } from './globe.js?v=6';
+import { avatarSVG } from './elves.js?v=6';
+import { AgentNetwork } from './network.js?v=6';
+import { Inspector } from './inspector.js?v=6';
+import { loadCities, searchCities, cityCardHTML, statusText, localArrival } from './cityfinder.js?v=6';
+import { toolLine, brainInfo } from './aiview.js?v=6';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -32,9 +32,13 @@ const ai = brainInfo(mission);
 if (ai) {
   $('radio-sub').textContent = `Written live by ${ai.model}, running locally. Each line shows the tool the agent called.`;
   $('intro-numbers').insertAdjacentHTML('beforeend', ` Every elf decision tonight was made by <b>${esc(ai.model)}</b>, a language model running on a Mac.`);
+  const over = ai.overrides === 0 ? 'it never had to overrule the AI'
+    : `${ai.overrides} time${ai.overrides === 1 ? '' : 's'} tonight it overruled the AI`;
+  const fall = ai.fallbacks === 0 ? 'every answer passed its checks'
+    : `${ai.fallbacks} answer${ai.fallbacks === 1 ? '' : 's'} failed a check and ${ai.fallbacks === 1 ? 'was' : 'were'} replaced by the rule`;
   $('real-ai').innerHTML = `<b>Real:</b> the decisions. Every Elf Radio message was written by <b>${esc(ai.model)}</b>, a language model running locally in LM Studio, ` +
-    `which chose one of its tools each time: ${ai.calls} decisions in ${ai.minutes} minutes of thinking. Code still does the maths and enforces the safety rules: ` +
-    `${ai.overrides} time${ai.overrides === 1 ? '' : 's'} tonight it overruled the AI, and ${ai.fallbacks} answer${ai.fallbacks === 1 ? ' was' : 's were'} replaced by the rule because they failed a check. ` +
+    `which chose one of its tools each time: ${ai.calls} decisions in about ${ai.minutes} minutes of thinking. Code still does the maths and enforces the safety rules. ` +
+    `Tonight ${over}, and ${fall}. ` +
     'The weather, the surprises and the numbers are still fun approximations, and the recorded night replays in your browser for free.';
 }
 
