@@ -8,6 +8,12 @@ Operation Sleigh Ride is a multi-agent AI simulation, shown as a live mission-co
 
 ![Operation Sleigh Ride mission control](assets/img/preview.gif)
 
+### Try it
+
+- **Find your city.** Search about 6,900 cities and see when Santa arrives in local time, then watch him land. Every city has its own link, like [`?city=london-gb`](https://nixailearn.github.io/operation-sleigh-ride/?city=london-gb) or [`?city=mumbai-in`](https://nixailearn.github.io/operation-sleigh-ride/?city=mumbai-in).
+- **Watch the agents talk.** The agent network shows every message travelling from an elf, over Elf Radio, to the agents it's meant for.
+- **Click any elf** to see how it works: what it listens for, how it decides, which tools it uses, everything it has said tonight, and a link to its code.
+
 ---
 
 ## The night in numbers
@@ -56,7 +62,9 @@ flowchart TD
 
 1. **The simulation (Python)** builds the world from real city and time-zone data, then runs the night. Agents never call each other directly. They publish messages on a shared bus, and every agent that subscribed to that topic reacts. That is the same publish/subscribe pattern real multi-agent systems use.
 2. **Every message is logged.** The log becomes *Elf Radio*, and the whole night is exported to `data/mission.json`.
-3. **The website (plain HTML + three.js)** plays that night back on a 3D globe: the day/night line, a glowing *midnight line*, Santa's sparkle trail, cities lighting up as they get their presents, live counters and the agents' messages.
+3. **The website (plain HTML + three.js)** plays that night back on a 3D globe: the day/night line, a glowing *midnight line*, Santa's sparkle trail, cities lighting up as they get their presents, live counters, the agents' messages and the live agent network.
+4. **Each agent describes itself.** The topics an elf listens for are recorded as it subscribes to the bus, and exported along with its rules and tools, so the "click an elf" panel always matches the code.
+5. **City arrival times** come from `simulation/sleigh/cities.py`: every city is served from the nearest delivery hub in its own time zone, a few minutes after the sleigh lands there.
 
 Because the simulation is recorded, the site needs no server and no API keys, so it runs for free on GitHub Pages.
 
@@ -98,11 +106,15 @@ operation-sleigh-ride/
 │   │   ├── app.js           wires data, globe and panels together
 │   │   ├── globe.js         the 3D globe (three.js + custom shaders)
 │   │   ├── mission.js       mission data, playback clock, formatting
+│   │   ├── network.js       the live agent network diagram
+│   │   ├── inspector.js     the "how this elf works" panel
+│   │   ├── cityfinder.js    city search, arrival card, shareable links
 │   │   └── elves.js         the elf portraits, drawn as SVG in code
 │   ├── fonts/               Fraunces and Figtree (SIL Open Font License)
 │   └── vendor/three.js      trimmed three.js bundle (MIT)
 ├── data/
 │   ├── mission.json         the recorded night (made by the simulation)
+│   ├── cities.json          arrival times for about 6,900 cities
 │   └── land-dots.json       dots that draw the continents
 ├── simulation/
 │   ├── run_simulation.py    run this to make a new night
@@ -112,6 +124,7 @@ operation-sleigh-ride/
 │       ├── agents.py        Santa, the Head Elf and the seven specialists
 │       ├── tools.py         the pretend services agents call
 │       ├── mission.py       runs the night and exports it
+│       ├── cities.py        "when does Santa reach my city?"
 │       └── landdots.py      turns coastlines into globe dots
 └── teaser/
     ├── video.html           the square teaser, rendered in the browser

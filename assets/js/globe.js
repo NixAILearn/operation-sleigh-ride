@@ -262,6 +262,32 @@ export class SleighGlobe {
     this.sleighPos = new Vector3();
   }
 
+  // A pin for "find my city"
+  setMarker(lat, lon) {
+    if (!this.marker) {
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const g = c.getContext('2d');
+      const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      grd.addColorStop(0, 'rgba(95,227,192,.9)'); grd.addColorStop(.18, 'rgba(95,227,192,.55)'); grd.addColorStop(1, 'rgba(95,227,192,0)');
+      g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+      g.strokeStyle = 'rgba(210,255,243,.95)'; g.lineWidth = 6; g.beginPath(); g.arc(64, 64, 30, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = '#ffffff'; g.beginPath(); g.arc(64, 64, 9, 0, Math.PI * 2); g.fill();
+      this.marker = new Sprite(new SpriteMaterial({ map: new CanvasTexture(c), depthWrite: false, transparent: true }));
+      this.marker.scale.set(9, 9, 1);
+      this.root.add(this.marker);
+    }
+    if (lat === null) { this.marker.visible = false; this.markerLL = null; return; }
+    this.marker.visible = true;
+    this.markerLL = { la: lat, lo: lon };
+    this.marker.position.copy(llToVec(lat, lon, R * 1.012));
+  }
+
+  focusOn(lat, lon) {
+    this.focusLL = { la: lat, lo: lon };
+    this.mode = 'focus';
+    this.lastUser = -1e9;
+  }
+
   // ---------------------------------------------------------------- update
   sleighAt(t) {
     const P = this.mission.path;
@@ -303,7 +329,9 @@ export class SleighGlobe {
     const userRecently = this.userActive || this.clock - this.lastUser < 5;
     if (!userRecently) {
       let target;
-      if (this.mode === 'follow' && this.sleighLL) {
+      if (this.mode === 'focus' && this.focusLL) {
+        target = llToVec(Math.max(-40, Math.min(55, this.focusLL.la * 0.85)), this.focusLL.lo, dist * 0.92);
+      } else if (this.mode === 'follow' && this.sleighLL) {
         const la = Math.max(-28, Math.min(52, this.sleighLL.la * 0.7 + 10));
         target = llToVec(la, this.sleighLL.lo - 14, dist);
       } else {
@@ -311,7 +339,7 @@ export class SleighGlobe {
         const lon = Math.atan2(cur.x, cur.z) / DEG + dt * 3;
         target = llToVec(18, lon, dist);
       }
-      const k = 1 - Math.exp(-dt * (this.mode === 'follow' ? this.followRate : 3));
+      const k = 1 - Math.exp(-dt * (this.mode === 'follow' ? this.followRate : this.mode === 'focus' ? 2.2 : 3));
       const p = cam.position.clone().normalize().lerp(target.clone().normalize(), k).normalize();
       const len = cam.position.length() + (dist - cam.position.length()) * k;
       cam.position.copy(p.multiplyScalar(len));

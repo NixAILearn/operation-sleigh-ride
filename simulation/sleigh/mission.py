@@ -11,7 +11,7 @@ import random
 from datetime import datetime, timedelta, timezone
 
 from .agents import (
-    ELF_CLASSES, MIN, MissionState, RouteElf, Santa,
+    ELF_CLASSES, MIN, TOPICS, MissionState, RouteElf, Santa,
 )
 from .bus import Message, MessageBus
 from .world import COOKIE_HOMES, HOP_KM_PER_HOME, build_world, great_circle_km
@@ -81,7 +81,7 @@ def run_mission(seed: int = 2026) -> dict:
     # 4. Export everything the website needs.
     events = sorted(bus.log, key=lambda m: m.t)
     duration = end_t
-    return {
+    mission = {
         "meta": {
             "title": "Operation Sleigh Ride",
             "seed": seed,
@@ -100,14 +100,17 @@ def run_mission(seed: int = 2026) -> dict:
             "reindeer_swaps": state.swaps,
             "surprises": state.surprises,
         },
-        "team": [Santa.profile()] + [cls.profile() for cls in ELF_CLASSES],
+        "team": [santa.profile()] + [e.profile() for e in elves.values()],
+        "topics": TOPICS,
         "windows": [
             {k: (round(v, 1) if isinstance(v, float) else v) for k, v in w.items()}
             for w in route.windows
         ],
         "stops": stops,
         "events": [
-            {"t": round(m.t, 1), "from": m.sender, "to": m.to, "text": m.text}
+            {"t": round(m.t, 1), "from": m.sender, "to": m.to, "topic": m.topic, "text": m.text}
             for m in events
         ],
     }
+    from .cities import build_city_lookup
+    return mission, build_city_lookup(ordered, end_t)

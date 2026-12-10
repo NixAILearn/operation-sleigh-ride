@@ -7,6 +7,7 @@ Run Operation Sleigh Ride and write the data files the website plays back.
 
 Outputs (in ../data):
     mission.json    – every stop, every Elf Radio message, mission stats
+    cities.json     – arrival times for a few thousand cities ("find my city")
     land-dots.json  – dots that draw the continents on the globe
 """
 
@@ -28,8 +29,9 @@ def main() -> None:
     args = parser.parse_args()
 
     OUT.mkdir(exist_ok=True)
-    mission = run_mission(seed=args.seed)
+    mission, cities = run_mission(seed=args.seed)
     (OUT / "mission.json").write_text(json.dumps(mission, ensure_ascii=False, separators=(",", ":")))
+    (OUT / "cities.json").write_text(json.dumps(cities, ensure_ascii=False, separators=(",", ":")))
 
     m = mission["meta"]
     print(f"Mission simulated (seed {m['seed']})")
@@ -41,6 +43,7 @@ def main() -> None:
     print(f"  distance:        {m['distance_km']:,} km")
     print(f"  refills / swaps: {m['reloads']} / {m['reindeer_swaps']}")
     print(f"  radio messages:  {len(mission['events'])}")
+    print(f"  city lookup:     {len(cities['cities']):,} cities")
 
     if not args.skip_dots:
         dots = land_dots(HERE / "data" / "land-110m.json")

@@ -14,6 +14,7 @@ hard calls to Santa.
 
 from __future__ import annotations
 
+import inspect
 import random
 from dataclasses import dataclass, field
 
@@ -73,15 +74,27 @@ class Elf:
     color = "#ffffff"
     cooldown = 0.0  # minimum simulation seconds between radio messages
 
+    short = "Elf"          # short label for the network diagram
+    tools: list[str] = []  # the tools this agent can call
+    rules: list[str] = []  # how it decides, in plain words
+    why = ""               # what this pattern is for in real AI systems
+
     def __init__(self, bus: MessageBus, state: MissionState) -> None:
         self.bus = bus
         self.state = state
         self.rng = state.rng
         self.last_spoke = -1e12
+        self.topics: list[str] = []
         self.subscribe()
 
     def subscribe(self) -> None:  # overridden by each elf
         pass
+
+    def listen(self, topic: str, handler) -> None:
+        """Subscribe to a topic on the bus, and remember it for the website."""
+        if topic not in self.topics:
+            self.topics.append(topic)
+        self.bus.subscribe(topic, handler)
 
     def ready(self, t: float) -> bool:
         return t - self.last_spoke >= self.cooldown
@@ -92,10 +105,13 @@ class Elf:
         self.bus.publish(Message(t=t, sender=self.id, topic=topic,
                                  text=text, to=to, data=data))
 
-    @classmethod
-    def profile(cls) -> dict:
-        return {"id": cls.id, "name": cls.name, "role": cls.role,
-                "concept": cls.concept, "color": cls.color}
+    def profile(self) -> dict:
+        return {"id": self.id, "name": self.name, "short": self.short,
+                "role": self.role, "concept": self.concept, "color": self.color,
+                "listens": self.topics, "tools": self.tools, "rules": self.rules,
+                "why": self.why, "cooldown_min": round(self.cooldown / MIN),
+                "code": type(self).__name__,
+                "code_line": inspect.getsourcelines(type(self))[1]}
 
 
 # --------------------------------------------------------------------------
@@ -107,9 +123,17 @@ class Santa(Elf):
     role = "Human in the loop. Approves the launch and makes the tough calls."
     concept = "Human-in-the-loop approval"
     color = "#e2484f"
+    short = 'Santa'
+    tools = []
+    rules = [
+        'Only steps in when the Head Elf asks for a decision.',
+        'Must approve the launch before the sleigh can leave.',
+        'Chooses between the options the Head Elf lays out, such as safety versus speed.',
+    ]
+    why = ('Real agent systems keep a person in charge of risky or irreversible actions. The agents prepare the decision and a human makes it.')
 
     def subscribe(self):
-        self.bus.subscribe("escalation.santa", self.decide)
+        self.listen("escalation.santa", self.decide)
 
     def decide(self, msg: Message):
         choice = msg.data.get("santa_says", "Approved.")
@@ -125,14 +149,23 @@ class HeadElf(Elf):
     role = "Runs mission control. Coordinates the team and escalates big decisions to Santa."
     concept = "Supervisor agent (orchestration)"
     color = "#ffc768"
+    short = 'Head Elf'
+    tools = []
+    rules = [
+        'Asks Santa for a go once every elf has reported in.',
+        'Announces milestones: new continents and 25, 50, 75 and 90% delivered.',
+        'Turns on surge mode when a time zone has more than 6 million kids per minute.',
+        'Escalates the worst storms to Santa, at most twice a night.',
+    ]
+    why = ("A supervisor agent doesn't do the specialist work. It watches the big picture, sends problems to the right agent and decides when a human must be involved.")
 
     def subscribe(self):
-        self.bus.subscribe("mission.preflight_done", self.ask_for_launch)
-        self.bus.subscribe("mission.launch", self.launch)
-        self.bus.subscribe("window.opened", self.on_window)
-        self.bus.subscribe("stop.arrived", self.on_stop)
-        self.bus.subscribe("weather.severe", self.escalate_weather)
-        self.bus.subscribe("mission.complete", self.complete)
+        self.listen("mission.preflight_done", self.ask_for_launch)
+        self.listen("mission.launch", self.launch)
+        self.listen("window.opened", self.on_window)
+        self.listen("stop.arrived", self.on_stop)
+        self.listen("weather.severe", self.escalate_weather)
+        self.listen("mission.complete", self.complete)
         self.milestones = [0.25, 0.5, 0.75, 0.9]
 
     def ask_for_launch(self, msg):
@@ -197,6 +230,14 @@ class LetterReaderElf(Elf):
     role = "Reads every wish letter, in any language, and turns it into a gift order."
     concept = "Language understanding"
     color = "#8fd3ff"
+    short = 'Letters'
+    tools = ['Letter archive (pretend)']
+    rules = [
+        'Reads and sorts every letter before take-off.',
+        'About one stop in twelve brings a late letter, which becomes a rush order for the Workshop Elf.',
+        'Waits at least 200 minutes between late-letter calls.',
+    ]
+    why = ('Language models are good at turning messy human writing, in any language, into clean structured data that other systems can act on.')
     cooldown = 200 * MIN
 
     WISHES = [
@@ -211,8 +252,8 @@ class LetterReaderElf(Elf):
     ]
 
     def subscribe(self):
-        self.bus.subscribe("mission.preflight", self.preflight)
-        self.bus.subscribe("stop.arrived", self.late_letter)
+        self.listen("mission.preflight", self.preflight)
+        self.listen("stop.arrived", self.late_letter)
         self.wishes = Rotator(self.WISHES, self.rng)
 
     def preflight(self, msg):
@@ -240,10 +281,17 @@ class WorkshopElf(Elf):
     role = "Plans gift production and inventory so every order is ready on time."
     concept = "Planning and scheduling"
     color = "#ff9b6b"
+    short = 'Workshop'
+    tools = ['Production scheduler (pretend)']
+    rules = [
+        'Confirms all production is finished before take-off.',
+        'Answers every rush order from the Letter Reader Elf.',
+    ]
+    why = ('Planning agents break a goal into tasks, schedule them, and fit in new requests as they arrive.')
 
     def subscribe(self):
-        self.bus.subscribe("mission.preflight", self.preflight)
-        self.bus.subscribe("letter.late", self.rush_order)
+        self.listen("mission.preflight", self.preflight)
+        self.listen("letter.late", self.rush_order)
 
     def preflight(self, msg):
         self.say(msg.t + 4 * MIN, "Production finished 3 hours early. Every gift is made, wrapped, labelled and matched to its letter.",
@@ -259,12 +307,21 @@ class RouteElf(Elf):
     role = "Plans the flight path around the globe, following midnight from time zone to time zone."
     concept = "Route optimisation"
     color = "#5fe3c0"
+    short = 'Route'
+    tools = ['Time zone table', 'Great-circle distance']
+    rules = [
+        'Groups all hubs by time zone, earliest midnight first.',
+        "Gives each time zone a window from its local midnight until the next zone's midnight.",
+        'Inside a window, visits the nearest hub next and gives big cities more time.',
+        'Replans around every storm the Weather Elf reports.',
+    ]
+    why = ('Optimisation is classic AI: searching a huge space of possible routes for a good plan quickly, then replanning when the world changes.')
     cooldown = 75 * MIN
 
     def subscribe(self):
-        self.bus.subscribe("mission.preflight", self.preflight)
-        self.bus.subscribe("weather.alert", self.reroute)
-        self.bus.subscribe("window.opened", self.on_window)
+        self.listen("mission.preflight", self.preflight)
+        self.listen("weather.alert", self.reroute)
+        self.listen("window.opened", self.on_window)
         self.alts = Rotator([
             "Rerouting {dir} of it. Adds {n} minutes, still on schedule.",
             "New path plotted {dir} of the cell. {n} minutes slower, zero bumps.",
@@ -342,10 +399,17 @@ class LoaderElf(Elf):
     role = "Packs the magic sack in delivery order and plans mid-air refills."
     concept = "Packing optimisation"
     color = "#c9a0ff"
+    short = 'Loader'
+    tools = ['Sack inventory']
+    rules = [
+        'Packs presents in the order they will be delivered.',
+        'Calls a refill pod when the sack drops below 12%.',
+    ]
+    why = ('Agents that watch resources and act before they run out keep a system from failing halfway through a job.')
 
     def subscribe(self):
-        self.bus.subscribe("mission.preflight", self.preflight)
-        self.bus.subscribe("stop.arrived", self.on_stop)
+        self.listen("mission.preflight", self.preflight)
+        self.listen("stop.arrived", self.on_stop)
 
     def preflight(self, msg):
         self.say(msg.t + 8 * MIN, f"Sack packed in delivery order: first {fmt_big(self.state.sack_capacity)} presents on board. "
@@ -368,12 +432,21 @@ class WeatherElf(Elf):
     role = "Watches the forecast ahead of the sleigh and warns the Route Elf about storms."
     concept = "Tool use (weather API)"
     color = "#9fb8ff"
+    short = 'Weather'
+    tools = ['Weather service: forecast(lat, lon)']
+    rules = [
+        'Checks the forecast at every stop.',
+        "Warns the Route Elf when a storm's severity is 75% or more.",
+        'Flags anything above 95% as severe, so the Head Elf can involve Santa.',
+        'Waits 85 minutes between alerts.',
+    ]
+    why = ("Tool use lets an agent fetch facts it can't know on its own, like calling a weather service, instead of guessing.")
     cooldown = 85 * MIN
 
     def subscribe(self):
         self.tool = WeatherService(self.rng)
-        self.bus.subscribe("mission.preflight", self.preflight)
-        self.bus.subscribe("stop.arrived", self.check)
+        self.listen("mission.preflight", self.preflight)
+        self.listen("stop.arrived", self.check)
 
     def preflight(self, msg):
         self.say(msg.t + 10 * MIN, "Global outlook: snow across the northern half, summer storms down south, "
@@ -399,6 +472,14 @@ class WellnessElf(Elf):
     role = "Tracks reindeer stamina, rotates the team, and keeps count of Santa's cookies."
     concept = "Monitoring and alerts"
     color = "#ff7f9e"
+    short = 'Wellness'
+    tools = ['Stamina monitor', 'Cookie counter']
+    rules = [
+        'Lowers reindeer stamina with every rooftop visited.',
+        'Swaps in a fresh pair when stamina drops below 30%.',
+        'Reports cookie milestones.',
+    ]
+    why = ('Monitoring agents watch health signals and fix things automatically, before a small problem becomes a big one.')
 
     TEAMS = ["Dasher and Dancer", "Prancer and Vixen", "Comet and Cupid", "Donner and Blitzen"]
     COOKIE_NOTES = [
@@ -408,8 +489,8 @@ class WellnessElf(Elf):
     ]
 
     def subscribe(self):
-        self.bus.subscribe("mission.preflight", self.preflight)
-        self.bus.subscribe("stop.arrived", self.on_stop)
+        self.listen("mission.preflight", self.preflight)
+        self.listen("stop.arrived", self.on_stop)
         self.team = 0
         self.next_cookie_mark = 150e6
         self.cookie_note = 0
@@ -441,6 +522,14 @@ class NightWatchElf(Elf):
     role = "Handles surprises at the doorstep: kids awake, no chimney, curious pets."
     concept = "Exception handling and fallback plans"
     color = "#7be08f"
+    short = 'Night Watch'
+    tools = []
+    rules = [
+        "At each stop there's a 45% chance something unexpected happens.",
+        'Always has a Plan B: wait, approach another way, or switch delivery method.',
+        'Waits 65 minutes between reports.',
+    ]
+    why = ('Real-world agents meet edge cases constantly. Good systems expect failure and have fallbacks instead of getting stuck.')
     cooldown = 65 * MIN
 
     LINES = [
@@ -455,7 +544,7 @@ class NightWatchElf(Elf):
     ]
 
     def subscribe(self):
-        self.bus.subscribe("stop.arrived", self.on_stop)
+        self.listen("stop.arrived", self.on_stop)
         self.lines = Rotator(self.LINES, self.rng)
 
     def on_stop(self, msg):
@@ -466,5 +555,18 @@ class NightWatchElf(Elf):
         line = self.lines.next().format(city=hub.name, n=self.rng.randint(4, 9), pct=self.rng.randint(55, 85))
         self.say(msg.t, line)
 
+
+TOPICS = {
+    "mission.preflight": "Pre-flight checks begin",
+    "mission.preflight_done": "Every pre-flight check is in",
+    "mission.launch": "The sleigh takes off",
+    "mission.complete": "The last present is delivered",
+    "window.opened": "Midnight reaches a new time zone",
+    "stop.arrived": "The sleigh reaches a delivery hub",
+    "weather.alert": "The Weather Elf warns about a storm",
+    "weather.severe": "A storm is too big to handle alone",
+    "letter.late": "A late letter needs a rush order",
+    "escalation.santa": "A decision needs Santa",
+}
 
 ELF_CLASSES = [HeadElf, LetterReaderElf, WorkshopElf, RouteElf, LoaderElf, WeatherElf, WellnessElf, NightWatchElf]
