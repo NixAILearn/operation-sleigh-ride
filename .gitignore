@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+teaser/frames/
+node_modules/
+.DS_Store

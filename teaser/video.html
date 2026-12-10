@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Operation Sleigh Ride: teaser</title>
+<meta name="viewport" content="width=1080">
+<style>
+  @font-face { font-family: "Fraunces"; src: url("../assets/fonts/fraunces-latin-full-normal.woff2") format("woff2-variations"); font-weight: 100 900; }
+  @font-face { font-family: "Fraunces"; src: url("../assets/fonts/fraunces-latin-full-italic.woff2") format("woff2-variations"); font-weight: 100 900; font-style: italic; }
+  @font-face { font-family: "Figtree"; src: url("../assets/fonts/figtree-latin-wght-normal.woff2") format("woff2-variations"); font-weight: 300 900; }
+  :root { --night:#0b1633; --deep:#050b1e; --frost:#a9bcdd; --snow:#f2f5fb; --candle:#ffc768; --aurora:#5fe3c0; --berry:#e2484f; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1080px; height: 1080px; overflow: hidden; background: radial-gradient(110% 90% at 50% 45%, #142a58 0%, var(--night) 45%, var(--deep) 100%); color: var(--snow); font-family: "Figtree", sans-serif; }
+  #globe { position: absolute; inset: 0; }
+  #globe canvas { width: 100%; height: 100%; display: block; }
+  .layer { position: absolute; inset: 0; opacity: 0; will-change: opacity, transform; }
+  .serif { font-family: "Fraunces", serif; font-variation-settings: "SOFT" 100; }
+  em { font-style: italic; font-variation-settings: "SOFT" 100, "WONK" 1; color: var(--candle); }
+
+  .shade { background: radial-gradient(75% 60% at 50% 50%, rgba(5,11,30,.25), rgba(5,11,30,.85)); }
+  #title { display: flex; flex-direction: column; justify-content: center; padding: 0 90px; }
+  #title h1 { font-size: 118px; line-height: .95; font-weight: 700; letter-spacing: -.035em; }
+  #title p { font-size: 40px; margin-top: 36px; color: #dbe4f3; font-family: "Fraunces", serif; font-style: italic; font-variation-settings: "SOFT" 100, "WONK" 1; }
+
+  #team { display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 0 60px; }
+  #team h2 { font-size: 64px; font-weight: 700; letter-spacing: -.02em; text-align: center; }
+  #team .sub { font-size: 28px; color: var(--frost); margin-top: 10px; text-align: center; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px 26px; margin-top: 48px; width: 100%; }
+  .card { display: flex; gap: 16px; align-items: center; padding: 14px 16px; border-radius: 20px; background: rgba(16,31,68,.7); border: 1px solid rgba(169,188,221,.18); }
+  .card svg { width: 78px; height: 78px; flex: none; }
+  .card b { display: block; font-size: 24px; line-height: 1.1; }
+  .card span { display: block; font-size: 18px; color: var(--aurora); margin-top: 4px; line-height: 1.2; }
+
+  #hud .top { position: absolute; top: 46px; left: 0; right: 0; text-align: center; }
+  #hud .clock { font-size: 46px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  #hud .status { font-size: 24px; color: var(--frost); margin-top: 4px; }
+  #hud .counter { position: absolute; left: 56px; top: 150px; }
+  #hud .counter .lbl { font-size: 22px; color: var(--frost); }
+  #hud .counter .num { font-size: 58px; color: var(--candle); font-weight: 600; font-variant-numeric: tabular-nums lining-nums; letter-spacing: -.01em; line-height: 1.05; }
+  #hud .counter .pct { font-size: 20px; color: var(--frost); }
+  #hud .grad { position: absolute; inset: auto 0 0 0; height: 470px; background: linear-gradient(transparent, rgba(5,11,30,.92) 55%); }
+  #hud .gradtop { position: absolute; inset: 0 0 auto 0; height: 300px; background: linear-gradient(rgba(5,11,30,.85), transparent); }
+  #bubbles { position: absolute; left: 48px; right: 48px; bottom: 56px; display: flex; flex-direction: column; gap: 16px; }
+  .bubble { display: grid; grid-template-columns: 76px 1fr; gap: 18px; padding: 20px 24px 22px 20px; border-radius: 26px; background: rgba(16,31,68,.86); border: 1px solid rgba(169,188,221,.22); box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+  .bubble svg { width: 76px; height: 76px; }
+  .bubble .who { font-size: 22px; color: var(--frost); display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+  .bubble .who b { color: var(--snow); font-size: 24px; }
+  .bubble .chip { font-size: 18px; color: var(--aurora); border: 1px solid rgba(95,227,192,.45); border-radius: 999px; padding: 2px 12px; }
+  .bubble .txt { font-size: 29px; line-height: 1.3; margin-top: 6px; }
+  .bubble.santa { border-color: rgba(226,72,79,.6); }
+
+  #done, #end { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 0 80px; }
+  #done h2 { font-size: 120px; font-weight: 700; letter-spacing: -.035em; line-height: .95; }
+  #done .facts { font-size: 36px; margin-top: 36px; line-height: 1.4; color: #dbe4f3; font-family: "Fraunces", serif; font-style: italic; font-variation-settings: "SOFT" 100, "WONK" 1; }
+  #done .facts b { font-style: normal; color: var(--snow); font-weight: 600; }
+  #end .mark { font-size: 104px; font-weight: 700; letter-spacing: -.035em; line-height: .95; }
+  #end .what { font-size: 34px; color: var(--aurora); margin-top: 34px; }
+  #end .cta { margin-top: 58px; font-size: 30px; padding: 18px 34px; border-radius: 999px; background: var(--candle); color: #2a1a00; font-weight: 700; }
+</style>
+</head>
+<body>
+  <div id="globe"></div>
+  <div class="layer shade" id="shade"></div>
+
+  <section class="layer" id="title">
+    <h1 class="serif">What if Santa<br>had <em>AI agents?</em></h1>
+    <p id="title-sub"></p>
+  </section>
+
+  <section class="layer" id="team">
+    <h2 class="serif">Meet the team</h2>
+    <p class="sub">Eight AI elf agents, and Santa as the human in the loop</p>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section class="layer" id="hud">
+    <div class="gradtop"></div>
+    <div class="grad"></div>
+    <div class="top"><div class="clock serif" id="clock"></div><div class="status" id="status"></div></div>
+    <div class="counter"><div class="lbl">Presents delivered</div><div class="num serif" id="num"></div><div class="pct" id="pct"></div></div>
+    <div id="bubbles"></div>
+  </section>
+
+  <section class="layer" id="done">
+    <h2 class="serif">Mission <em>complete</em></h2>
+    <p class="facts" id="facts"></p>
+  </section>
+
+  <section class="layer" id="end">
+    <div class="mark serif">Operation<br><em>Sleigh Ride</em></div>
+    <div class="what">A multi-agent AI simulation, live on a 3D globe</div>
+    <div class="cta">Live demo and code: link in the post</div>
+  </section>
+
+<script type="module">
+import { loadData, fmtBig, fmtInt, fmtTime, fmtDay, MIN } from '../assets/js/mission.js';
+import { SleighGlobe } from '../assets/js/globe.js';
+import { avatarSVG } from '../assets/js/elves.js';
+
+const $ = id => document.getElementById(id);
+const { mission, land } = await loadData('..');
+const globe = new SleighGlobe($('globe'), { mission, land, interactive: false, capture: true });
+globe.fixedZoom = 1.08; globe.offsetY = 0.07; globe.followRate = 3.2; globe.resize();
+const team = mission.teamById, m = mission.meta, E = mission.events;
+
+$('title-sub').textContent = `${fmtBig(m.total_kids)} kids. One night. Zero misses.`;
+$('grid').innerHTML = mission.team.map(t => `<div class="card">${avatarSVG(t, 78)}<div><b>${t.name}</b><span>${t.concept}</span></div></div>`).join('');
+$('facts').innerHTML = `<b>${fmtBig(m.total_kids)}</b> presents, <b>${fmtBig(m.total_homes)}</b> homes, <b>${m.countries}</b> countries and territories, <b>${Math.round(m.end_t / 3600)} hours</b>, and about <b>${fmtBig(m.total_homes * m.cookie_share)}</b> cookie bites.`;
+
+// The story beats: Elf Radio moments the teaser stops on, in time order
+const find = (from, re, after = -1e9) => E.find(e => e.from === from && re.test(e.text) && e.t > after);
+const beats = [];
+function beat(e, reply) { if (e) beats.push({ t: e.t, msgs: reply ? [e, reply] : [e] }); }
+beat(find('head', /^Wheels up/));
+const storm = find('weather', /^Heads up/, 0); beat(storm, find('route', /./, storm.t - 1));
+beat(find('head', /^Surge mode/));
+const lt = find('letters', /real dinosaur/) || find('letters', /^Late letter/); beat(lt, find('workshop', /./, lt.t));
+const ask = find('head', /^Santa, I need a call/); if (ask) beat(ask, find('santa', /./, ask.t));
+beat(find('nightwatch', /Oslo|cat/i, 600 * MIN) || find('nightwatch', /./, 600 * MIN));
+beat(find('wellness', /cookie/i, 650 * MIN) || find('wellness', /cookie/i));
+const lt2 = find('letters', /telescope/, 800 * MIN); if (lt2) beat(lt2, find('workshop', /./, lt2.t));
+beat(find('head', /^Mission complete/));
+beats.sort((a, b) => a.t - b.t);
+
+// Video timing (seconds)
+const A = [0, 4.5], B = [4.5, 9.3];
+const BEAT = 2.9, C = [9.3, 9.3 + BEAT * beats.length];
+const D = [C[1] + 0.3, C[1] + 4.8], F = [D[1], D[1] + 4.6];
+const DURATION = F[1];
+window.DURATION = DURATION;
+
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = x => x * x * (3 - 2 * x);
+function vis(s, [a, b], fin = 0.6, fout = 0.6) {
+  return ease(clamp((s - a) / fin)) * ease(clamp((b - s) / fout));
+}
+function show(id, o, lift = 0) {
+  const el = $(id); el.style.opacity = o.toFixed(3);
+  el.style.transform = `translateY(${(1 - o) * lift}px)`;
+}
+
+function bubble(e) {
+  const t = team[e.from];
+  const to = e.to === 'all' ? '' : ` to ${team[e.to]?.name || e.to}`;
+  return `<div class="bubble ${t.id}">${avatarSVG(t, 76)}<div><div class="who"><b>${t.name}</b>${to}<span class="chip">${t.concept}</span></div><div class="txt">${e.text}</div></div></div>`;
+}
+
+let lastBeat = -1, lastPair = false;
+window.renderFrame = function (s, dt = 1 / 30) {
+  // ---- globe
+  let simT;
+  if (s < C[0]) { simT = -30 * MIN; globe.mode = 'idle'; }
+  else if (s < C[1]) {
+    globe.mode = 'follow';
+    const x = (s - C[0]) / BEAT, k = Math.floor(x), f = ease(clamp(x - k));
+    const a = beats[k].t, b = k + 1 < beats.length ? beats[k + 1].t : m.end_t;
+    simT = a + (b - a) * (k + 1 < beats.length ? (x - k) : f);
+  } else { simT = m.end_t; globe.mode = 'idle'; }
+  globe.setTime(simT);
+  globe.frame(dt);
+
+  // ---- layers
+  show('shade', Math.max(vis(s, A, .01, .8), vis(s, B, .6, .6), vis(s, [D[0], F[1] + 1], .8, .01)));
+  show('title', vis(s, [A[0] + .3, A[1]], .9, .6), 30);
+  show('team', vis(s, B, .6, .6), 30);
+  show('hud', vis(s, [C[0] - .2, C[1] + .1], .6, .5));
+  show('done', vis(s, D, .7, .6), 30);
+  show('end', vis(s, [F[0], F[1] + 1], .7, .01), 30);
+
+  // team cards pop in one by one
+  [...document.querySelectorAll('.card')].forEach((c, i) => {
+    const o = ease(clamp((s - B[0] - .3 - i * .17) / .35));
+    c.style.opacity = o; c.style.transform = `scale(${.86 + .14 * o})`;
+  });
+
+  // ---- hud
+  if (s >= C[0] - .3 && s <= C[1] + .2) {
+    const st = mission.stateAt(simT), d = mission.utcAt(simT);
+    $('clock').textContent = `${fmtDay(d)}, ${fmtTime(d)} UTC`;
+    $('status').textContent = st.stop && st.phase === 'delivering' ? `Delivering in ${st.stop.n}, ${st.stop.c}` : st.phase === 'complete' || st.phase === 'homeward' ? 'Heading home to the North Pole' : 'Take-off from the North Pole';
+    $('num').textContent = fmtInt(st.kids);
+    $('pct').textContent = `${(st.kids / mission.totalKids * 100).toFixed(1)}% of the world's kids`;
+    const x = (s - C[0]) / BEAT, k = clamp(Math.floor(x), 0, beats.length - 1);
+    const local = x - k;
+    const pair = beats[k].msgs.length > 1 && local > .38;
+    if (k !== lastBeat || pair !== lastPair) {
+      $('bubbles').innerHTML = beats[k].msgs.slice(0, pair ? 2 : 1).map(bubble).join('');
+      lastBeat = k; lastPair = pair;
+    }
+    const bs = $('bubbles').children;
+    const fade = ease(clamp(local / .12)) * ease(clamp((1 - local) / .1));
+    if (bs[0]) { bs[0].style.opacity = fade; bs[0].style.transform = `translateY(${(1 - ease(clamp(local / .12))) * 24}px)`; }
+    if (bs[1]) { const f2 = ease(clamp((local - .38) / .12)); bs[1].style.opacity = f2 * fade; bs[1].style.transform = `translateY(${(1 - f2) * 24}px)`; }
+  }
+};
+
+// warm-up so the camera settles before frame 0
+for (let i = 0; i < 90; i++) { globe.setTime(-30 * MIN); globe.frame(1 / 30); }
+window.READY = true;
+if (!location.search.includes('capture')) {
+  let start = performance.now();
+  const tick = now => { const s = ((now - start) / 1000) % DURATION; window.renderFrame(s, 1 / 60); requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

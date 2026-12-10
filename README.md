@@ -1,0 +1,146 @@
+# Operation Sleigh Ride
+
+**What if Santa had a team of AI agents to deliver presents to every child on Earth in one night?**
+
+Operation Sleigh Ride is a multi-agent AI simulation, shown as a live mission-control site on a 3D globe. Eight elf agents read the letters, plan the route, pack the sleigh, watch the weather, look after the reindeer and handle surprises at the doorstep. Santa stays in the loop for the big decisions.
+
+**[▶ Watch the live mission](https://nixailearn.github.io/operation-sleigh-ride/)**
+
+![Operation Sleigh Ride mission control](assets/img/preview.gif)
+
+---
+
+## The night in numbers
+
+| | |
+|---|---|
+| Kids reached | about **2.47 billion** |
+| Homes visited | about **1.30 billion** |
+| Delivery hubs | **435** cities in **241** countries and territories |
+| Time zones | **29**, from Samoa (UTC+13) to Pago Pago (UTC−11) |
+| Length of the night | **25 hours**, chasing midnight westward |
+| Delivery rate | about **27,400 presents per second** |
+| Sack refills / reindeer swaps | **7 / 7** |
+
+All numbers are playful estimates from the simulation (seed 2026).
+
+## Meet the team
+
+| Agent | Job | AI pattern it shows |
+|---|---|---|
+| **Santa** | Approves the launch and makes the tough calls | Human-in-the-loop approval |
+| **Head Elf** | Runs mission control, coordinates the team, escalates to Santa | Supervisor agent (orchestration) |
+| **Letter Reader Elf** | Reads every wish letter, in any language, and turns it into a gift order | Language understanding |
+| **Workshop Elf** | Plans gift production and handles rush orders | Planning and scheduling |
+| **Route Elf** | Plans the flight path, following midnight from time zone to time zone | Route optimisation |
+| **Sleigh Loader Elf** | Packs the sack in delivery order and books mid-air refills | Packing optimisation |
+| **Weather Elf** | Checks the forecast ahead and warns the Route Elf about storms | Tool use (weather API) |
+| **Reindeer Wellness Elf** | Tracks stamina, rotates the team, counts Santa's cookies | Monitoring and alerts |
+| **Night Watch Elf** | Kids awake, no chimney, curious pets: always has a Plan B | Exception handling and fallbacks |
+
+## How it works
+
+```mermaid
+flowchart TD
+    S["🎅 Santa<br/>(human in the loop)"] <-->|approves launch,<br/>makes hard calls| H["Head Elf<br/>(supervisor)"]
+    H <--> B(["Elf Radio: shared message bus"])
+    B <--> L[Letter Reader]
+    B <--> W[Workshop]
+    B <--> R[Route]
+    B <--> P[Sleigh Loader]
+    B <--> WE[Weather]
+    B <--> RW[Reindeer Wellness]
+    B <--> N[Night Watch]
+    WE -.->|tool call| T1[(Weather service)]
+```
+
+1. **The simulation (Python)** builds the world from real city and time-zone data, then runs the night. Agents never call each other directly. They publish messages on a shared bus, and every agent that subscribed to that topic reacts. That is the same publish/subscribe pattern real multi-agent systems use.
+2. **Every message is logged.** The log becomes *Elf Radio*, and the whole night is exported to `data/mission.json`.
+3. **The website (plain HTML + three.js)** plays that night back on a 3D globe: the day/night line, a glowing *midnight line*, Santa's sparkle trail, cities lighting up as they get their presents, live counters and the agents' messages.
+
+Because the simulation is recorded, the site needs no server and no API keys, so it runs for free on GitHub Pages.
+
+### What's real and what's pretend
+
+- **Real:** the agent architecture: specialist agents, a supervisor, a message bus, tool calls, cooldowns so no agent floods the channel, and a human approving risky decisions.
+- **Real:** the geography: real cities, real UTC offsets on 24 December 2026, and a route that follows local midnight west around the globe.
+- **Pretend:** the elves decide with simple rules and seeded dice rolls instead of a language model. Weather, surprises, letters and all statistics are fun approximations.
+
+## Run it yourself
+
+You need Python 3.10+.
+
+```bash
+git clone https://github.com/NixAILearn/operation-sleigh-ride.git
+cd operation-sleigh-ride
+
+# 1. (optional) re-run the simulation; a new seed gives a new night
+cd simulation
+pip install -r requirements.txt
+python run_simulation.py --seed 7
+cd ..
+
+# 2. serve the site
+python -m http.server 8000
+# open http://localhost:8000
+```
+
+The website files are plain HTML, CSS and JavaScript modules, so there's no build step.
+
+## Project structure
+
+```
+operation-sleigh-ride/
+├── index.html               mission control page
+├── assets/
+│   ├── css/style.css
+│   ├── js/
+│   │   ├── app.js           wires data, globe and panels together
+│   │   ├── globe.js         the 3D globe (three.js + custom shaders)
+│   │   ├── mission.js       mission data, playback clock, formatting
+│   │   └── elves.js         the elf portraits, drawn as SVG in code
+│   ├── fonts/               Fraunces and Figtree (SIL Open Font License)
+│   └── vendor/three.js      trimmed three.js bundle (MIT)
+├── data/
+│   ├── mission.json         the recorded night (made by the simulation)
+│   └── land-dots.json       dots that draw the continents
+├── simulation/
+│   ├── run_simulation.py    run this to make a new night
+│   └── sleigh/
+│       ├── world.py         cities, kids, time zones
+│       ├── bus.py           the message bus (Elf Radio)
+│       ├── agents.py        Santa, the Head Elf and the seven specialists
+│       ├── tools.py         the pretend services agents call
+│       ├── mission.py       runs the night and exports it
+│       └── landdots.py      turns coastlines into globe dots
+└── teaser/
+    ├── video.html           the square teaser, rendered in the browser
+    └── record.py            records it frame by frame into an MP4
+```
+
+## The teaser video
+
+The 1080×1080 teaser is rendered from `teaser/video.html` by `teaser/record.py`, frame by frame, so it is perfectly smooth. The soundtrack was generated locally with the open ACE-Step 1.5 music model in ComfyUI.
+
+```bash
+pip install playwright && playwright install chromium
+python -m http.server 8000 &
+python teaser/record.py
+```
+
+## Ideas for phase 2
+
+- **Write your own letter** and watch the Letter Reader Elf parse it live.
+- **A chaos button**: throw a blizzard or a sleigh malfunction at the team and watch them re-plan.
+- **Christmas Eve live mode** that runs in real time with real midnights.
+- **Real LLM elves**: swap the rule-based `say()` decisions for model calls, keeping the same bus and roles.
+
+## Credits
+
+- City and country data: [GeoNames](https://www.geonames.org/) (CC BY 4.0), via the `geonamescache` package
+- Coastlines: [Natural Earth](https://www.naturalearthdata.com/) (public domain), via [world-atlas](https://github.com/topojson/world-atlas)
+- 3D rendering: [three.js](https://threejs.org/) (MIT)
+- Fonts: [Fraunces](https://github.com/undercasetype/Fraunces) and [Figtree](https://github.com/erikdkennedy/figtree) (SIL Open Font License)
+- Teaser music: generated with [ACE-Step 1.5](https://github.com/ace-step/ACE-Step) in ComfyUI
+
+Santa Claus, his reindeer and the elves are folklore. Everything else is MIT licensed, see [LICENSE](LICENSE).

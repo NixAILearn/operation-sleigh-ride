@@ -1,0 +1,113 @@
+"""
+The mission: wire up the elves, run Christmas Eve, and export the result.
+
+Simulation time is measured in seconds, with 0 = launch (the moment the
+first time zone reaches midnight). Pre-flight checks happen before 0.
+"""
+
+from __future__ import annotations
+
+import random
+from datetime import datetime, timedelta, timezone
+
+from .agents import (
+    ELF_CLASSES, MIN, MissionState, RouteElf, Santa,
+)
+from .bus import Message, MessageBus
+from .world import COOKIE_HOMES, HOP_KM_PER_HOME, build_world, great_circle_km
+
+
+def run_mission(seed: int = 2026) -> dict:
+    rng = random.Random(seed)
+    hubs = build_world()
+
+    bus = MessageBus()
+    state = MissionState(
+        rng=rng,
+        hubs=hubs,
+        total_kids=sum(h.kids for h in hubs),
+        total_homes=sum(h.homes for h in hubs),
+    )
+
+    santa = Santa(bus, state)
+    elves = {cls.id: cls(bus, state) for cls in ELF_CLASSES}
+    route: RouteElf = elves["route"]
+
+    # 1. The Route Elf plans the whole night before take-off.
+    ordered = route.plan(hubs)
+    state.hubs = ordered
+    first_offset = ordered[0].utc_offset_min
+    launch_utc = datetime(2026, 12, 25, tzinfo=timezone.utc) - timedelta(minutes=first_offset)
+
+    # 2. Pre-flight checks, then Santa approves the launch.
+    bus.publish(Message(-90 * MIN, "world", "mission.preflight"))
+    bus.publish(Message(-20 * MIN, "world", "mission.preflight_done"))
+
+    # 3. Fly! Every stop is announced on the bus; the elves react.
+    bus.publish(Message(0, "world", "mission.launch", data={"first": ordered[0]}))
+    windows = iter(route.windows)
+    next_window = next(windows, None)
+
+    stops = []
+    for i, hub in enumerate(ordered):
+        t = hub.arrival_t
+        while next_window and next_window["start"] <= t:
+            bus.publish(Message(next_window["start"], "world", "window.opened", data=next_window))
+            next_window = next(windows, None)
+
+        prev = ordered[i - 1] if i else None
+        hop = great_circle_km(prev.lat, prev.lon, hub.lat, hub.lon) if prev else 0.0
+        rooftops = hub.homes * HOP_KM_PER_HOME
+        dt = max(t - prev.arrival_t, 30.0) if prev else 60.0
+        state.distance_km += hop + rooftops
+        state.kids_done += hub.kids
+        state.homes_done += hub.homes
+        state.previous, state.current = prev, hub
+
+        bus.publish(Message(t, "world", "stop.arrived", data={"hub": hub}))
+
+        stops.append({
+            "n": hub.name, "c": hub.country, "cc": hub.country_code,
+            "la": hub.lat, "lo": hub.lon, "o": hub.utc_offset_min,
+            "t": round(t, 1), "k": hub.kids, "h": hub.homes,
+            # speed while working this hub: flight hop + rooftop hops, km/s
+            "sp": round((hop + rooftops) / dt, 1),
+            "st": round(state.stamina, 1), "sk": round(state.sack, 3),
+        })
+
+    end_t = route.windows[-1]["end"]
+    bus.publish(Message(end_t, "world", "mission.complete"))
+
+    # 4. Export everything the website needs.
+    events = sorted(bus.log, key=lambda m: m.t)
+    duration = end_t
+    return {
+        "meta": {
+            "title": "Operation Sleigh Ride",
+            "seed": seed,
+            "launch_utc": launch_utc.isoformat(),
+            "preflight_t": -90 * MIN,
+            "end_t": end_t,
+            "total_kids": state.total_kids,
+            "total_homes": state.total_homes,
+            "hubs": len(ordered),
+            "countries": len({h.country_code for h in ordered}),
+            "time_zones": len(route.windows),
+            "distance_km": round(state.distance_km),
+            "presents_per_second": round(state.total_kids / duration),
+            "cookie_share": COOKIE_HOMES,
+            "reloads": state.reloads,
+            "reindeer_swaps": state.swaps,
+            "surprises": state.surprises,
+        },
+        "team": [Santa.profile()] + [cls.profile() for cls in ELF_CLASSES],
+        "windows": [
+            {k: (round(v, 1) if isinstance(v, float) else v) for k, v in w.items()}
+            for w in route.windows
+        ],
+        "stops": stops,
+        "events": [
+            {"t": round(m.t, 1), "from": m.sender, "to": m.to, "text": m.text}
+            for m in events
+        ],
+    }

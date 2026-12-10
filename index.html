@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Operation Sleigh Ride: Santa's AI mission control</title>
+  <meta name="description" content="A multi-agent AI simulation: eight elf agents help Santa deliver presents to every child on Earth in one night.">
+  <meta property="og:title" content="Operation Sleigh Ride">
+  <meta property="og:description" content="What if Santa had a team of AI agents? Watch eight elves run Christmas Eve, live on a 3D globe.">
+  <meta property="og:image" content="https://nixailearn.github.io/operation-sleigh-ride/assets/img/social-card.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0b1633">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/fraunces-latin-full-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <main>
+    <section class="stage" id="stage" aria-label="Mission control">
+      <div class="globe" id="globe"></div>
+      <div class="labels" aria-hidden="true">
+        <div class="tag tag-santa" id="tag-santa">Santa</div>
+        <div class="tag tag-midnight" id="tag-midnight">Midnight line</div>
+      </div>
+
+      <header class="topbar">
+        <a class="wordmark" href="#stage">Operation <em>Sleigh Ride</em></a>
+        <div class="clock" aria-live="off">
+          <span class="clock-time" id="clock-time">24 Dec, 09:30 UTC</span>
+          <span class="clock-status" id="clock-status">Pre-flight checks at the North Pole</span>
+        </div>
+        <a class="link-btn" href="#how">How it works</a>
+      </header>
+
+      <aside class="panel roster" aria-labelledby="roster-title">
+        <h2 id="roster-title">The team</h2>
+        <ul id="roster"></ul>
+      </aside>
+
+      <aside class="panel radio" aria-labelledby="radio-title">
+        <div class="radio-head">
+          <h2 id="radio-title">Elf Radio</h2>
+          <p>Messages between the agents, as they happen</p>
+        </div>
+        <ol id="feed" aria-live="polite"></ol>
+      </aside>
+
+      <footer class="hud">
+        <div class="stats">
+          <div class="stat stat-main">
+            <span class="stat-label">Presents delivered</span>
+            <span class="stat-value" id="s-kids">0</span>
+            <span class="stat-sub" id="s-kids-pct">0% of the world's kids</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Homes visited</span>
+            <span class="stat-value" id="s-homes">0</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Sleigh speed</span>
+            <span class="stat-value" id="s-speed">0 km/s</span>
+            <span class="stat-sub" id="s-light">parked</span>
+          </div>
+          <div class="stat stat-meter">
+            <span class="stat-label">Reindeer stamina</span>
+            <span class="meter"><span id="m-stamina"></span></span>
+            <span class="stat-sub" id="s-stamina">100%</span>
+          </div>
+          <div class="stat stat-meter">
+            <span class="stat-label">Magic sack</span>
+            <span class="meter meter-gold"><span id="m-sack"></span></span>
+            <span class="stat-sub" id="s-sack">full</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Cookie bites</span>
+            <span class="stat-value" id="s-cookies">0</span>
+          </div>
+        </div>
+        <div class="transport">
+          <button class="icon-btn" id="btn-play" aria-label="Pause">
+            <svg viewBox="0 0 24 24" width="20" height="20"><path class="i-pause" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/><path class="i-play" d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>
+          </button>
+          <div class="speed" role="group" aria-label="Playback speed">
+            <button data-speed="1" class="on">1×</button>
+            <button data-speed="2">2×</button>
+            <button data-speed="4">4×</button>
+          </div>
+          <input type="range" id="scrub" min="0" max="1000" value="0" step="1" aria-label="Mission timeline">
+          <span class="progress-label" id="progress-label">Pre-flight</span>
+        </div>
+      </footer>
+
+      <div class="overlay" id="intro">
+        <div class="intro">
+          <p class="kicker">A multi-agent AI simulation</p>
+          <h1>Operation<br><em>Sleigh Ride</em></h1>
+          <p class="lede" id="intro-lede">Every child on Earth gets a present in one night. What if Santa ran it with a team of AI agents?</p>
+          <p class="numbers" id="intro-numbers"></p>
+          <div class="actions">
+            <button class="btn-primary" id="btn-launch">Launch the mission</button>
+            <a class="link-btn" href="#how">How it works</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="overlay hidden" id="complete">
+        <div class="intro">
+          <p class="kicker">Christmas morning</p>
+          <h1>Mission <em>complete</em></h1>
+          <p class="numbers" id="complete-numbers"></p>
+          <div class="actions">
+            <button class="btn-primary" id="btn-replay">Watch it again</button>
+            <a class="link-btn" href="#how">How it works</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="how" id="how">
+      <div class="how-inner">
+        <h2>How the elves work together</h2>
+        <p class="how-lede">No single brain could plan 1.3 billion rooftops in one night. So the job is split between eight specialist agents. Each elf has one job, listens for the messages it cares about, and uses its own tools. The Head Elf keeps everyone in step, and Santa stays in charge of the big decisions.</p>
+
+        <figure class="diagram" aria-label="Diagram of the agent team">
+          <div class="d-row d-top">
+            <div class="d-node d-santa" data-id="santa"></div>
+          </div>
+          <div class="d-link"><span>approves launch, makes the hard calls</span></div>
+          <div class="d-row">
+            <div class="d-node d-head" data-id="head"></div>
+          </div>
+          <div class="d-link"><span>coordinates through</span></div>
+          <div class="d-bus">Elf Radio, the shared message bus. Every elf publishes and listens here.</div>
+          <div class="d-grid" id="d-grid"></div>
+        </figure>
+
+        <div class="how-cols">
+          <div>
+            <h3>One night, step by step</h3>
+            <ol class="steps">
+              <li><b>Read the letters.</b> The Letter Reader Elf turns billions of wish letters, in any language, into tidy gift orders.</li>
+              <li><b>Make the gifts.</b> The Workshop Elf schedules production so every order is ready on time.</li>
+              <li><b>Plan the route.</b> The Route Elf groups every city by time zone and plans a path that follows midnight west around the planet.</li>
+              <li><b>Pack the sack.</b> The Sleigh Loader Elf packs presents in delivery order and books refill pods along the way.</li>
+              <li><b>Get a go from Santa.</b> Every elf reports in. The Head Elf asks Santa to approve the launch.</li>
+              <li><b>Fly, and adapt.</b> As the sleigh moves, elves react: storms get rerouted, tired reindeer get swapped, awake kids get a Plan B.</li>
+            </ol>
+          </div>
+          <div>
+            <h3>What's real and what's pretend</h3>
+            <p><b>Real:</b> the agent design. Specialist agents, a supervisor, a shared message bus, tool calls, rate limits on chatter, and a human who approves the risky decisions. It's the same pattern used to build real AI agent systems.</p>
+            <p><b>Real:</b> the geography. Around 440 cities in about 240 countries and territories, with real time zones and route planning that chases midnight.</p>
+            <p><b>Pretend:</b> the elves make their decisions with simple rules and dice rolls rather than a language model, so the whole night can play back in your browser for free. The weather, the surprises and every number here are fun approximations.</p>
+            <h3>Run it yourself</h3>
+            <pre><code>cd simulation
+pip install -r requirements.txt
+python run_simulation.py --seed 7</code></pre>
+            <p>A new seed gives a different night: new storms, new surprises, new late letters. Then open <code>index.html</code> through any local web server.</p>
+          </div>
+        </div>
+        <p class="footnote">Built with Python and three.js. City data from GeoNames, coastlines from Natural Earth. All figures are playful estimates. <a href="https://github.com/NixAILearn/operation-sleigh-ride">Read the code on GitHub</a>.</p>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="assets/js/app.js"></script>
+</body>
+</html>
