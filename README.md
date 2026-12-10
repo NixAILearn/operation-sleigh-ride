@@ -95,6 +95,8 @@ python -m http.server 8000
 
 The website files are plain HTML, CSS and JavaScript modules, so there's no build step.
 
+If you publish a new simulation run, bump `DATA_VERSION` in `assets/js/mission.js` (and the `?v=` tags in `index.html` and `app.js` if you change code), so visitors' browsers fetch the new files instead of cached ones.
+
 ## Project structure
 
 ```
