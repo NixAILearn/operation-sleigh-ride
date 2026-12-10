@@ -12,7 +12,7 @@
   <meta name="theme-color" content="#0b1633">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/fraunces-latin-full-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/css/style.css?v=3">
+  <link rel="stylesheet" href="assets/css/style.css?v=4">
 </head>
 <body>
   <main>
@@ -61,7 +61,7 @@
       <aside class="panel radio" aria-labelledby="radio-title">
         <div class="radio-head">
           <h2 id="radio-title">Elf Radio</h2>
-          <p>Messages between the agents, as they happen</p>
+          <p id="radio-sub">Messages between the agents, as they happen</p>
         </div>
         <ol id="feed" aria-live="polite"></ol>
       </aside>
@@ -172,7 +172,7 @@
             <h3>What's real and what's pretend</h3>
             <p><b>Real:</b> the agent design. Specialist agents, a supervisor, a shared message bus, tool calls, rate limits on chatter, and a human who approves the risky decisions. It's the same pattern used to build real AI agent systems.</p>
             <p><b>Real:</b> the geography. Around 440 cities in about 240 countries and territories, with real time zones and route planning that chases midnight.</p>
-            <p><b>Pretend:</b> the elves make their decisions with simple rules and dice rolls rather than a language model, so the whole night can play back in your browser for free. The weather, the surprises and every number here are fun approximations.</p>
+            <p id="real-ai"><b>Pretend:</b> the elves make their decisions with simple rules and dice rolls rather than a language model, so the whole night can play back in your browser for free. The weather, the surprises and every number here are fun approximations.</p>
             <h3>Run it yourself</h3>
             <pre><code>cd simulation
 pip install -r requirements.txt
@@ -184,6 +184,6 @@ python run_simulation.py --seed 7</code></pre>
       </div>
     </section>
   </main>
-  <script type="module" src="assets/js/app.js?v=3"></script>
+  <script type="module" src="assets/js/app.js?v=4"></script>
 </body>
 </html>

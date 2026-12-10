@@ -1,7 +1,8 @@
 // "How this elf works": a panel that opens when you click an agent.
 
-import { avatarSVG } from './elves.js?v=3';
-import { fmtTime } from './mission.js?v=3';
+import { avatarSVG } from './elves.js?v=4';
+import { fmtTime } from './mission.js?v=4';
+import { toolLine } from './aiview.js?v=4';
 
 const REPO = 'https://github.com/NixAILearn/operation-sleigh-ride/blob/main/simulation/sleigh/agents.py';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -69,7 +70,8 @@ export class Inspector {
     const team = this.mission.teamById;
     this.el.querySelector('#insp-count').textContent = `Tonight so far: ${mine.length} message${mine.length === 1 ? '' : 's'}`;
     this.el.querySelector('#insp-log').innerHTML = mine.length
-      ? mine.slice().reverse().map(e => `<li><span>${fmtTime(this.mission.utcAt(e.t))} UTC${e.to !== 'all' ? `, to ${esc(team[e.to]?.name || e.to)}` : ''}</span>${esc(e.text)}</li>`).join('')
+      ? mine.slice().reverse().map(e => `<li><span>${fmtTime(this.mission.utcAt(e.t))} UTC${e.to !== 'all' ? `, to ${esc(team[e.to]?.name || e.to)}` : ''}</span>` +
+          `${e.thought ? `<em class="insp-thought">Thinking: ${esc(e.thought)}</em>` : ''}${esc(e.text)}${toolLine(e, true)}</li>`).join('')
       : '<li class="muted">Nothing yet. Play the mission to hear from this agent.</li>';
   }
 

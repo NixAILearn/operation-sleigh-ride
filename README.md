@@ -68,6 +68,12 @@ flowchart TD
 
 Because the simulation is recorded, the site needs no server and no API keys, so it runs for free on GitHub Pages.
 
+### Real AI elves (optional): a local model in LM Studio
+
+The elves can also think with a real language model on your own computer. The code still decides *when* an elf must act and does all the maths; the model chooses *which tool to call* and *what to say*. Every answer is checked: a bad one gets one retry with feedback, then the elf falls back to its rule, and safety rules in code can overrule the model (for example, it can't keep exhausted reindeer flying or ignore a 95% storm). The site then shows each tool call, override and fallback, plus the model's reasoning in the elf panel.
+
+See [simulation/RUN_WITH_LM_STUDIO.md](simulation/RUN_WITH_LM_STUDIO.md). Tested with Gemma 4 12B: about 110 decisions, roughly 10 minutes on a Mac.
+
 ### What's real and what's pretend
 
 - **Real:** the agent architecture: specialist agents, a supervisor, a message bus, tool calls, cooldowns so no agent floods the channel, and a human approving risky decisions.
@@ -125,6 +131,7 @@ operation-sleigh-ride/
 │       ├── bus.py           the message bus (Elf Radio)
 │       ├── agents.py        Santa, the Head Elf and the seven specialists
 │       ├── tools.py         the pretend services agents call
+│       ├── brain.py         rules, LM Studio or mock: what the elves think with
 │       ├── mission.py       runs the night and exports it
 │       ├── cities.py        "when does Santa reach my city?"
 │       └── landdots.py      turns coastlines into globe dots

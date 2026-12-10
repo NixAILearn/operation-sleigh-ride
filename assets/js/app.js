@@ -1,11 +1,12 @@
 // Wires the simulated mission to the globe and the mission control panels.
 
-import { loadData, Timeline, fmtBig, fmtInt, fmtTime, fmtDay, MIN } from './mission.js?v=3';
-import { SleighGlobe } from './globe.js?v=3';
-import { avatarSVG } from './elves.js?v=3';
-import { AgentNetwork } from './network.js?v=3';
-import { Inspector } from './inspector.js?v=3';
-import { loadCities, searchCities, cityCardHTML, statusText, localArrival } from './cityfinder.js?v=3';
+import { loadData, Timeline, fmtBig, fmtInt, fmtTime, fmtDay, MIN } from './mission.js?v=4';
+import { SleighGlobe } from './globe.js?v=4';
+import { avatarSVG } from './elves.js?v=4';
+import { AgentNetwork } from './network.js?v=4';
+import { Inspector } from './inspector.js?v=4';
+import { loadCities, searchCities, cityCardHTML, statusText, localArrival } from './cityfinder.js?v=4';
+import { toolLine, brainInfo } from './aiview.js?v=4';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -25,6 +26,17 @@ $('intro-numbers').innerHTML =
   `That's about <b>${fmtInt(m.presents_per_second)}</b> presents every second.`;
 $('intro-lede').textContent =
   'Every child on Earth gets a present in one night. What if Santa ran it with a team of AI agents? Eight elves plan the route, read the letters, dodge the storms and keep the reindeer fresh. Santa makes the big calls.';
+
+// When the night was planned by a real model, say so (and by which one)
+const ai = brainInfo(mission);
+if (ai) {
+  $('radio-sub').textContent = `Written live by ${ai.model}, running locally. Each line shows the tool the agent called.`;
+  $('intro-numbers').insertAdjacentHTML('beforeend', ` Every elf decision tonight was made by <b>${esc(ai.model)}</b>, a language model running on a Mac.`);
+  $('real-ai').innerHTML = `<b>Real:</b> the decisions. Every Elf Radio message was written by <b>${esc(ai.model)}</b>, a language model running locally in LM Studio, ` +
+    `which chose one of its tools each time: ${ai.calls} decisions in ${ai.minutes} minutes of thinking. Code still does the maths and enforces the safety rules: ` +
+    `${ai.overrides} time${ai.overrides === 1 ? '' : 's'} tonight it overruled the AI, and ${ai.fallbacks} answer${ai.fallbacks === 1 ? ' was' : 's were'} replaced by the rule because they failed a check. ` +
+    'The weather, the surprises and the numbers are still fun approximations, and the recorded night replays in your browser for free.';
+}
 
 for (const el of document.querySelectorAll('.d-node[data-id]')) {
   const t = team[el.dataset.id];
@@ -120,7 +132,7 @@ function msgHTML(e, fresh) {
   return `<li class="msg ${fresh ? 'fresh' : ''} from-${from.id}">
     ${avatarSVG(from, 30)}
     <div><div class="msg-meta"><span><b>${from.name}</b> to ${to}</span><span>${time} UTC</span></div>
-    <div class="msg-text">${esc(e.text)}</div></div></li>`;
+    <div class="msg-text">${esc(e.text)}</div>${toolLine(e)}</div></li>`;
 }
 
 function rebuildFeed(t) {
