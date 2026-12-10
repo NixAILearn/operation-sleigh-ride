@@ -1,12 +1,12 @@
 // Wires the simulated mission to the globe and the mission control panels.
 
-import { loadData, Timeline, fmtBig, fmtInt, fmtTime, fmtDay, MIN } from './mission.js?v=7';
-import { SleighGlobe } from './globe.js?v=7';
-import { avatarSVG } from './elves.js?v=7';
-import { AgentNetwork } from './network.js?v=7';
-import { Inspector } from './inspector.js?v=7';
-import { loadCities, searchCities, cityCardHTML, statusText, localArrival } from './cityfinder.js?v=7';
-import { toolLine, brainInfo } from './aiview.js?v=7';
+import { loadData, Timeline, fmtBig, fmtInt, fmtTime, fmtDay, MIN } from './mission.js?v=8';
+import { SleighGlobe } from './globe.js?v=8';
+import { avatarSVG } from './elves.js?v=8';
+import { AgentNetwork } from './network.js?v=8';
+import { Inspector } from './inspector.js?v=8';
+import { loadCities, searchCities, cityCardHTML, statusText, localArrival } from './cityfinder.js?v=8';
+import { toolLine, brainInfo } from './aiview.js?v=8';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

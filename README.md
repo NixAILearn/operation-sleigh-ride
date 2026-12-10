@@ -74,7 +74,7 @@ The elves can also think with a real language model on your own computer. The co
 
 See [simulation/RUN_WITH_LM_STUDIO.md](simulation/RUN_WITH_LM_STUDIO.md).
 
-**The night on the live site was planned this way:** Gemma 4 12B running locally in LM Studio on a Mac made 93 decisions in about 5 minutes of thinking, with a real human answering as Santa. One answer failed its self-check and was replaced by the rule; the site marks it.
+**The night on the live site was planned this way:** Gemma 4 12B running locally in LM Studio on a Mac made 98 decisions in about 6 minutes of thinking, in high-oversight mode with a real human as Santa. The AI proposed and the human decided 8 times, going against the AI's recommendation 3 times (twice flying straight through a storm the Head Elf wanted to avoid, and once ordering a last sweep for missed homes). The site marks every human decision.
 
 ### What's real and what's pretend
 

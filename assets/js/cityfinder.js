@@ -1,6 +1,6 @@
 // "When does Santa reach my city?": search, arrival card and shareable links.
 
-import { fmtTime, fmtDay, DATA_VERSION } from './mission.js?v=7';
+import { fmtTime, fmtDay, DATA_VERSION } from './mission.js?v=8';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
