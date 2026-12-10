@@ -2,11 +2,13 @@
 // Simulation time t is in seconds, with 0 = launch.
 
 export const MIN = 60;
+// Bump this whenever the data files change, so browsers don't reuse old copies.
+export const DATA_VERSION = '3';
 
 export async function loadData(base = '.') {
   const [mission, land] = await Promise.all([
-    fetch(`${base}/data/mission.json`).then(r => r.json()),
-    fetch(`${base}/data/land-dots.json`).then(r => r.json()),
+    fetch(`${base}/data/mission.json?v=${DATA_VERSION}`).then(r => r.json()),
+    fetch(`${base}/data/land-dots.json?v=${DATA_VERSION}`).then(r => r.json()),
   ]);
   return { mission: new Mission(mission), land };
 }

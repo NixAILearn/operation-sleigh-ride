@@ -1,6 +1,6 @@
 // "When does Santa reach my city?": search, arrival card and shareable links.
 
-import { fmtTime, fmtDay } from './mission.js?v=2';
+import { fmtTime, fmtDay, DATA_VERSION } from './mission.js?v=3';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -9,7 +9,7 @@ export const slugOf = c => `${norm(c.name).replace(/ /g, '-')}-${c.cc.toLowerCas
 let cache = null;
 export async function loadCities(base = '.') {
   if (!cache) {
-    cache = fetch(`${base}/data/cities.json`).then(r => r.json()).then(raw => {
+    cache = fetch(`${base}/data/cities.json?v=${DATA_VERSION}`).then(r => r.json()).then(raw => {
       const list = raw.cities.map(([name, cc, lat, lon, t, offset, hub, population]) => ({
         name, cc, lat, lon, t, offset, hub, population,
         country: raw.countries[cc] || cc, key: norm(name),
