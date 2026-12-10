@@ -3,7 +3,7 @@
 
 export const MIN = 60;
 // Bump this whenever the data files change, so browsers don't reuse old copies.
-export const DATA_VERSION = '5';
+export const DATA_VERSION = '7';
 
 export async function loadData(base = '.') {
   const [mission, land] = await Promise.all([

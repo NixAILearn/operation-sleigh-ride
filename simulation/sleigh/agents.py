@@ -67,6 +67,12 @@ class MissionState:
     swaps: int = 0
     escalations: int = 0
     surprises: int = 0
+    oversight: str = "normal"    # "high": Santa approves surge, big storms, odd wishes, breaks and the finish
+    santa_decisions: int = 0
+    santa_overrules: int = 0     # times Santa picked something other than the AI's recommendation
+    storm_gates: int = 0
+    last_storm_gate_t: float = -1e9
+    letter_gates: int = 0
     weather_minutes: int = 0     # minutes added by reroutes
     current: Hub | None = None
     previous: Hub | None = None
@@ -198,25 +204,35 @@ class Santa(Elf):
 
     def decide_now(self, msg: Message):
         q = msg.data
+        s = self.state
         options = q.get("options", [])
-        choice = q.get("default", 0)
-        reply = q.get("santa_says", "Approved.")
-        if self.interactive and sys.stdin.isatty():
-            print("\n" + "=" * 70)
-            print(f"  YOU ARE SANTA.  {self.clock(msg.t)}")
-            print(f"  Head Elf asks: {q.get('question', '')}")
+        rec = q.get("recommended", q.get("default", 0))
+        choice = rec
+        replies = q.get("replies") or ["Approved."] * max(1, len(options))
+        live = self.interactive and sys.stdin.isatty()
+        s.santa_decisions += 1
+        if live:
+            print("\n" + "=" * 74)
+            print(f"  SANTA, YOUR CALL  (#{s.santa_decisions})      {self.clock(msg.t)}")
+            print(f"\n  Head Elf: {q.get('question', '')}\n")
             for i, o in enumerate(options, 1):
-                print(f"    {i}. {o}")
-            raw = input(f"  Your choice [1-{len(options) or 1}, Enter = {choice + 1}]: ").strip()
+                print(f"    {i}. {o}{'   <- Head Elf recommends' if i - 1 == rec else ''}")
+            if q.get("why"):
+                print(f"\n  Why: {q['why']}")
+            raw = input(f"\n  Your choice [1-{len(options)}, Enter = {rec + 1}]: ").strip()
             if raw.isdigit() and 1 <= int(raw) <= len(options):
                 choice = int(raw) - 1
-            typed = input("  Say something to the team (Enter to skip): ").strip()
-            reply = typed or q.get("replies", [reply])[choice] if q.get("replies") else (typed or reply)
-            print("=" * 70 + "\n")
-        elif q.get("replies"):
-            reply = q["replies"][choice]
+            typed = input("  Say something to the team (Enter for a ready-made line): ").strip()
+            reply = typed or replies[choice]
+            print("=" * 74 + "\n  ...the sleigh flies on\n", flush=True)
+        else:
+            reply = replies[choice]
+        note = ""
+        if choice != rec and len(options) > 1:
+            s.santa_overrules += 1
+            note = "Santa went against the Head Elf's recommendation"
         d = Decision(action="choose", args={"option": options[choice] if options else "go"}, message=reply,
-                     source="human" if self.interactive and sys.stdin.isatty() else "rule")
+                     source="human" if live else "rule", note=note)
         self.say(msg.t + 1.5 * MIN, reply, to="head", decision=d)
         if q.get("on_choice"):
             q["on_choice"](choice)
@@ -251,6 +267,10 @@ class HeadElf(Elf):
         self.milestones = [0.25, 0.5, 0.75, 0.9]
         self.announce = self.tool("announce", "Send a short announcement to the whole team")
         self.ask_santa = self.tool("escalate_to_santa", "Ask Santa to make a decision", question="text")
+        self.recommend = self.tool("ask_santa_to_choose", "Lay out the options for Santa and recommend one",
+                                   recommend="text", reason="text")
+        self.listen("approval.request", self.on_approval_request)
+        self.asked_surge = False
         self.handle = self.tool("decide_myself", "Make the call without bothering Santa",
                                 choice={"type": "string", "enum": ["around", "through"]})
 
@@ -277,6 +297,24 @@ class HeadElf(Elf):
     def on_window(self, msg):
         w = msg.data
         rate = w["kids"] / max(w["minutes"], 1)
+        if rate > 6e6 and self.state.oversight == "high" and not self.asked_surge:
+            self.asked_surge = True
+            s = self.state
+
+            def surge(choice):
+                if choice == 0:
+                    s.stamina = max(20, s.stamina - 12)      # everyone pulls: faster, more tiring
+                else:
+                    s.weather_minutes += 4                    # normal pace: window runs a little late
+            self.request_approval(
+                msg.t + 0.5 * MIN,
+                f"Midnight reaches {fmt_offset(w['offset'])}: {fmt_big(w['kids'])} kids in {w['minutes']:.0f} minutes "
+                f"({fmt_big(rate)} per minute), the biggest rush of the night. Lead reindeer stamina is {s.stamina:.0f}%.",
+                [("surge", "Surge mode: all four reindeer pairs pull together (faster, everyone gets more tired)"),
+                 ("normal", "Keep normal pace (the window may run about 4 minutes late)")], 0,
+                ["Surge mode it is. All paws on deck!", "Steady pace. A few minutes late beats tired reindeer."],
+                surge, "Santa, the biggest rush of the night is here. Surge mode, or keep normal pace?")
+            return
         if rate > 6e6:
             d = self.decide(msg.t, f"Midnight reaches {fmt_offset(w['offset'])}. This time zone has {fmt_big(w['kids'])} kids "
                                    f"to reach in {w['minutes']:.0f} minutes ({fmt_big(rate)} per minute), the biggest rush of the night. "
@@ -299,6 +337,20 @@ class HeadElf(Elf):
         done = s.kids_done / s.total_kids
         if self.milestones and done >= self.milestones[0]:
             m = self.milestones.pop(0)
+            if m == 0.5 and s.oversight == "high":
+                def brk(choice):
+                    if choice == 0:
+                        s.stamina = min(100, s.stamina + 20)
+                        s.weather_minutes += 5
+                self.request_approval(
+                    msg.t + 0.3 * MIN,
+                    f"Halfway: 50% of the world's kids have their presents. Lead reindeer stamina is {s.stamina:.0f}%. "
+                    f"Reroutes have added {s.weather_minutes} minutes so far.",
+                    [("break", "Give all the reindeer a 5-minute cocoa break (+20% stamina, +5 minutes)"),
+                     ("keep_going", "Keep flying, we're on schedule")], 0 if s.stamina < 60 else 1,
+                    ["Cocoa break! Five minutes, then back to it.", "Halfway already? Keep flying, team!"],
+                    brk, "Santa, we're halfway. Cocoa break for the reindeer, or keep flying?")
+                return
             d = self.decide(msg.t, f"{int(m * 100)}% of the world's kids now have their presents. Reroutes so far added "
                                    f"{s.weather_minutes} minutes. The sleigh is on schedule. Announce the milestone.",
                             [self.announce],
@@ -308,6 +360,8 @@ class HeadElf(Elf):
     def on_severe(self, msg):
         if self.state.escalations >= 2:
             return
+        if abs(msg.t - self.state.last_storm_gate_t) < 10 * MIN:
+            return   # Santa is already deciding this storm through the Route Elf's plan
         hub: Hub = msg.data["hub"]
         cond = msg.data["condition"]
         fallback = say_rule("escalate_to_santa",
@@ -332,6 +386,31 @@ class HeadElf(Elf):
                         "Straight through, carefully. The kids there are waiting and the team is strong tonight."],
             "on_choice": self.apply_weather_choice}))
 
+    def request_approval(self, t: float, situation: str, options: list[tuple[str, str]], rec_default: int,
+                         replies: list[str], on_choice, fallback_question: str):
+        """
+        Human-in-the-loop gate: the Head Elf (AI) recommends one option and asks Santa.
+        options: (short key, full label). The run pauses here when Santa is a real person.
+        """
+        keys = [k for k, _ in options]
+        tool = Tool("ask_santa_to_choose", "Lay out the options for Santa and recommend one",
+                    {"recommend": {"type": "string", "enum": keys}, "reason": {"type": "string"}})
+        listing = "\n".join(f"- {k}: {label}" for k, label in options)
+        d = self.decide(t, f"{situation}\nOptions for Santa:\n{listing}\n"
+                           "Ask Santa to decide (your message is the question), recommend the option you think is best, "
+                           "and give a one-line reason.", [tool],
+                        say_rule("ask_santa_to_choose", fallback_question, recommend=keys[rec_default], reason="standard procedure"))
+        rec = keys.index(d.args["recommend"]) if d.args.get("recommend") in keys else rec_default
+        self.act(t, d, to="santa")
+        self.bus.publish(Message(t, self.id, "escalation.santa", data={
+            "question": d.message or fallback_question, "options": [label for _, label in options],
+            "recommended": rec, "why": d.args.get("reason", "") if d.source == "ai" else "",
+            "replies": replies, "on_choice": on_choice}))
+
+    def on_approval_request(self, msg):
+        r = msg.data
+        self.request_approval(msg.t, r["situation"], r["options"], r.get("rec", 0), r["replies"], r["on_choice"], r["question"])
+
     def apply_weather_choice(self, choice: int):
         if choice == 0:
             self.state.weather_minutes += 6
@@ -340,6 +419,17 @@ class HeadElf(Elf):
 
     def complete(self, msg):
         s = self.state
+        if s.oversight == "high":
+            def sweep(choice):
+                if choice == 1:
+                    s.weather_minutes += 10
+            self.request_approval(
+                msg.t - 4 * MIN,
+                f"The last hub is done. {fmt_big(s.kids_done)} kids reached. Every planned stop got its presents.",
+                [("home", "Head home to the North Pole"),
+                 ("sweep", "One last sweep for any missed homes (+10 minutes)")], 0,
+                ["Home we go. Ho ho ho!", "One last sweep. Nobody gets left out on my watch."],
+                sweep, "Santa, every stop is done. Head home, or one last sweep?")
         d = self.decide(msg.t, f"The last present is delivered. Totals: {fmt_big(s.kids_done)} kids, {fmt_big(s.homes_done)} homes, "
                                f"{len(s.hubs)} hubs in {len({h.country for h in s.hubs})} countries and territories, "
                                f"{s.reloads} sack refills, {s.swaps} reindeer swaps, {s.weather_minutes} minutes added by reroutes. "
@@ -485,6 +575,24 @@ class WorkshopElf(Elf):
                                "if it's impossible or unsafe.", [self.make, self.alt], say_rule(action, text, **args),
                         check=stays_on_topic)
         self.act(msg.t, d, to="letters")
+        st = self.state
+        if st.oversight == "high" and d.action == "suggest_alternative" and st.letter_gates < 2:
+            st.letter_gates += 1
+            alt = d.args.get("alternative", "the alternative")
+            who = order.get("for_whom", "the kid")
+
+            def wish(choice):
+                if choice == 1:
+                    self.say(msg.t + 3 * MIN, f"Adding Santa's handwritten note for {who}, explaining why we sent the {alt}.",
+                             to="letters", decision=Decision("add_note", {"from": "Santa"}, source="human"))
+            self.bus.publish(Message(msg.t + 0.6 * MIN, self.id, "approval.request", data={
+                "situation": f"A kid asked for {letter['wants']}. The Workshop Elf proposes: {alt}. Its message: {d.message}",
+                "options": [("approve", f"Approve the {alt}"),
+                            ("approve_with_note", "Approve it, and add a handwritten note from Santa explaining why")],
+                "rec": 0,
+                "replies": ["Approved. Good thinking, Workshop.", "Approved, and I'll write the note myself."],
+                "on_choice": wish,
+                "question": f"Santa, {who} wished for {letter['wants']}. Workshop suggests {alt}. Approve?"}))
 
 
 class RouteElf(Elf):
@@ -604,6 +712,39 @@ class RouteElf(Elf):
             d = self.override(d, "reroute", {"direction": direction, "extra_minutes": n},
                               f"Safety rule: storms at {sev:.0%} get a detour. Rerouting {direction}, {n} extra minutes.",
                               "hold_course refused: severity 90% or more")
+        st = self.state
+        if st.oversight == "high" and sev >= 0.8 and st.storm_gates < 2:
+            st.storm_gates += 1
+            st.last_storm_gate_t = msg.t
+            self.act(msg.t + 0.7 * MIN, d, to="weather")
+            if d.action == "reroute":
+                plan = f"Approve the Route Elf's plan: detour {d.args['direction']}, +{d.args['extra_minutes']} minutes"
+                alt_dir = {"north": "south", "south": "north", "east": "west", "west": "east"}[d.args["direction"]]
+                alt = "Fly straight through instead (no delay, a bumpy ride)"
+            else:
+                plan = "Approve the Route Elf's plan: fly straight through carefully"
+                alt_dir = direction
+                alt = f"Detour {alt_dir} instead (+{n + 3} minutes, smooth ride)"
+
+            def storm(choice):
+                if choice == 0:
+                    if d.action == "reroute":
+                        st.weather_minutes += int(d.args.get("extra_minutes", n))
+                    return
+                if d.action == "reroute":
+                    self.say(msg.t + 3 * MIN, "Santa's call: straight through. Holding course, everyone hold on to your hats.",
+                             to="all", decision=Decision("hold_course", {"reason": "Santa's call"}, source="human"))
+                else:
+                    st.weather_minutes += n + 3
+                    self.say(msg.t + 3 * MIN, f"Santa's call: detouring {alt_dir} around it, {n + 3} extra minutes.",
+                             to="all", decision=Decision("reroute", {"direction": alt_dir, "extra_minutes": n + 3}, source="human"))
+            self.bus.publish(Message(msg.t + 1.2 * MIN, self.id, "approval.request", data={
+                "situation": f"Weather: {msg.text} The Route Elf's plan: {d.message}",
+                "options": [("approve", plan), ("other", alt)], "rec": 0,
+                "replies": ["Approved. Good plan, Route Elf.", "Let's do it the other way this time."],
+                "on_choice": storm,
+                "question": f"Santa, big storm ahead. The Route Elf's plan: {d.message} Approve?"}))
+            return
         if d.action == "reroute":
             self.state.weather_minutes += int(d.args.get("extra_minutes", n))
         self.act(msg.t + 0.7 * MIN, d, to="weather")

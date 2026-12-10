@@ -1,12 +1,12 @@
 // Wires the simulated mission to the globe and the mission control panels.
 
-import { loadData, Timeline, fmtBig, fmtInt, fmtTime, fmtDay, MIN } from './mission.js?v=6';
-import { SleighGlobe } from './globe.js?v=6';
-import { avatarSVG } from './elves.js?v=6';
-import { AgentNetwork } from './network.js?v=6';
-import { Inspector } from './inspector.js?v=6';
-import { loadCities, searchCities, cityCardHTML, statusText, localArrival } from './cityfinder.js?v=6';
-import { toolLine, brainInfo } from './aiview.js?v=6';
+import { loadData, Timeline, fmtBig, fmtInt, fmtTime, fmtDay, MIN } from './mission.js?v=7';
+import { SleighGlobe } from './globe.js?v=7';
+import { avatarSVG } from './elves.js?v=7';
+import { AgentNetwork } from './network.js?v=7';
+import { Inspector } from './inspector.js?v=7';
+import { loadCities, searchCities, cityCardHTML, statusText, localArrival } from './cityfinder.js?v=7';
+import { toolLine, brainInfo } from './aiview.js?v=7';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -31,7 +31,8 @@ $('intro-lede').textContent =
 const ai = brainInfo(mission);
 if (ai) {
   $('radio-sub').textContent = `Written live by ${ai.model}, running locally. Each line shows the tool the agent called.`;
-  $('intro-numbers').insertAdjacentHTML('beforeend', ` Every elf decision tonight was made by <b>${esc(ai.model)}</b>, a language model running on a Mac.`);
+  $('intro-numbers').insertAdjacentHTML('beforeend', ` Every elf decision tonight was made by <b>${esc(ai.model)}</b>, a language model running on a Mac` +
+    (ai.santaLive && ai.santaDecisions > 1 ? `, and a real human signed off ${ai.santaDecisions} big calls as Santa.` : '.'));
   const over = ai.overrides === 0 ? 'it never had to overrule the AI'
     : `${ai.overrides} time${ai.overrides === 1 ? '' : 's'} tonight it overruled the AI`;
   const fall = ai.fallbacks === 0 ? 'every answer passed its checks'
@@ -39,6 +40,8 @@ if (ai) {
   $('real-ai').innerHTML = `<b>Real:</b> the decisions. Every Elf Radio message was written by <b>${esc(ai.model)}</b>, a language model running locally in LM Studio, ` +
     `which chose one of its tools each time: ${ai.calls} decisions in about ${ai.minutes} minutes of thinking. Code still does the maths and enforces the safety rules. ` +
     `Tonight ${over}, and ${fall}. ` +
+    (ai.santaLive && ai.santaDecisions ? `Santa was a real person: the AI proposed and a human decided ${ai.santaDecisions} times, ` +
+      `going against the AI's recommendation ${ai.santaOverrules === 0 ? 'never' : ai.santaOverrules === 1 ? 'once' : ai.santaOverrules + ' times'}. ` : '') +
     'The weather, the surprises and the numbers are still fun approximations, and the recorded night replays in your browser for free.';
 }
 

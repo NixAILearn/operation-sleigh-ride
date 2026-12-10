@@ -1,8 +1,8 @@
 // "How this elf works": a panel that opens when you click an agent.
 
-import { avatarSVG } from './elves.js?v=6';
-import { fmtTime } from './mission.js?v=6';
-import { toolLine } from './aiview.js?v=6';
+import { avatarSVG } from './elves.js?v=7';
+import { fmtTime } from './mission.js?v=7';
+import { toolLine } from './aiview.js?v=7';
 
 const REPO = 'https://github.com/NixAILearn/operation-sleigh-ride/blob/main/simulation/sleigh/agents.py';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

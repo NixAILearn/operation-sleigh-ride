@@ -49,6 +49,24 @@ This writes `data/mission.json` and `data/cities.json`. The website will then
 replay your AI-planned night, show which model made the calls, and show every
 tool call, override and fallback.
 
+## More human oversight (Santa decides about 7 times)
+
+```bash
+python run_simulation.py --brain lmstudio --url http://localhost:1234/v1 --santa-live --oversight high
+```
+
+The run pauses at each big decision. The Head Elf (the AI) lays out the options, recommends one and
+says why; you pick, and the sleigh moves on with your choice:
+
+1. Launch: go or wait
+2. Surge mode for the biggest rush: all reindeer pull together, or normal pace
+3. Big storms (up to two): approve the Route Elf's plan or take the other option
+4. Impossible wishes (up to two): approve the Workshop's alternative, or add a note from Santa
+5. Halfway: a cocoa break for the reindeer, or keep flying
+6. The end: head home, or one last sweep for missed homes
+
+The website shows every human decision, and marks the ones where you went against the AI.
+
 ## Options
 
 | Option | What it does |
@@ -57,6 +75,7 @@ tool call, override and fallback.
 | `--url http://localhost:1234/v1` | Where LM Studio's server is |
 | `--quick` | Only the first 3 hours, saved to `runs/` |
 | `--santa-live` | You answer Santa's decisions in the Terminal |
+| `--oversight high` | Santa decides about 7 times instead of 1–3 |
 | `--seed 7` | A different night: other storms, surprises and letters |
 | `--brain mock` | Test the AI path with a pretend model, no LM Studio needed |
 

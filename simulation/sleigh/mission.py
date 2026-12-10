@@ -16,11 +16,14 @@ from .bus import Message, MessageBus
 from .world import COOKIE_HOMES, HOP_KM_PER_HOME, build_world, great_circle_km
 
 
-def run_mission(seed: int = 2026, brain=None, santa_live: bool = False, hours: float | None = None):
+def run_mission(seed: int = 2026, brain=None, santa_live: bool = False, hours: float | None = None,
+                oversight: str = "normal"):
     """
     brain:      RuleBrain (default), LMStudioBrain or MockBrain (see brain.py)
     santa_live: True to answer Santa's questions yourself in the Terminal
     hours:      only fly the first N hours (a quick test run)
+    oversight:  "normal" (Santa approves the launch and the worst storms) or
+                "high" (Santa also approves surge mode, big storms, odd wishes, a break and the finish)
     """
     rng = random.Random(seed)
     brain = brain or RuleBrain()
@@ -32,6 +35,7 @@ def run_mission(seed: int = 2026, brain=None, santa_live: bool = False, hours: f
         hubs=hubs,
         total_kids=sum(h.kids for h in hubs),
         total_homes=sum(h.homes for h in hubs),
+        oversight=oversight,
     )
 
     santa = Santa(bus, state, brain)
@@ -111,6 +115,9 @@ def run_mission(seed: int = 2026, brain=None, santa_live: bool = False, hours: f
             "weather_minutes": state.weather_minutes,
             "brain": brain.summary(),
             "santa": "live" if santa_live else "scripted",
+            "oversight": oversight,
+            "santa_decisions": state.santa_decisions,
+            "santa_overrules": state.santa_overrules,
             "generated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         },
         "team": [santa.profile()] + [e.profile() for e in elves.values()],

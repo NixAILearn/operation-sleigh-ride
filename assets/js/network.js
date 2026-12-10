@@ -1,7 +1,7 @@
 // The live agent network: every elf sits around Elf Radio (the message bus).
 // Each message travels from its sender into the bus and out to whoever it is for.
 
-import { avatarSVG } from './elves.js?v=6';
+import { avatarSVG } from './elves.js?v=7';
 
 const SIZE = 300, C = SIZE / 2, RING = 112, BUS = 38, NODE = 46;
 const NS = 'http://www.w3.org/2000/svg';

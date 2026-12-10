@@ -7,6 +7,7 @@ Run Operation Sleigh Ride and write the data files the website plays back.
     python run_simulation.py --brain lmstudio     # real AI elves via LM Studio
     python run_simulation.py --brain lmstudio --quick       # test: first 3 hours only
     python run_simulation.py --brain lmstudio --santa-live  # you answer as Santa
+    python run_simulation.py --brain lmstudio --santa-live --oversight high   # ...about 7 times
 
 Outputs (in ../data):
     mission.json    – every stop, every Elf Radio message, mission stats
@@ -40,6 +41,8 @@ def main() -> None:
     p.add_argument("--url", default="http://localhost:1234/v1", help="LM Studio server address")
     p.add_argument("--quick", action="store_true", help="test run: only the first 3 hours of the night")
     p.add_argument("--santa-live", action="store_true", help="answer Santa's decisions yourself")
+    p.add_argument("--oversight", choices=["normal", "high"], default="normal",
+                   help="high: Santa also approves surge mode, big storms, odd wishes, a break and the finish")
     p.add_argument("--skip-dots", action="store_true", help="don't rebuild land-dots.json")
     args = p.parse_args()
 
@@ -58,7 +61,7 @@ def main() -> None:
 
     t0 = time.time()
     mission, cities = run_mission(seed=args.seed, brain=brain, santa_live=args.santa_live,
-                                  hours=3 if args.quick else None)
+                                  hours=3 if args.quick else None, oversight=args.oversight)
     took = time.time() - t0
 
     out = run_dir if args.quick else OUT
@@ -78,6 +81,8 @@ def main() -> None:
     if b["kind"] != "rules":
         print(f"  AI decisions:    {b['calls']} calls, {b['tokens']:,} tokens, {b['seconds']}s thinking, "
               f"{b['fallbacks']} fallbacks to rules, {b['overrides']} safety overrides")
+    if m.get("santa_decisions"):
+        print(f"  Santa decisions: {m['santa_decisions']} ({m['santa_overrules']} against the AI's recommendation)")
     if not args.quick:
         print(f"  city lookup:     {len(cities['cities']):,} cities")
 
