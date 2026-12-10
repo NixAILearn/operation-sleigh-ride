@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Operation Sleigh Ride: find your city (clip 2)</title>
+<meta name="viewport" content="width=1080">
+<link rel="stylesheet" href="../assets/css/style.css">
+<style>
+  html, body { width: 1080px; height: 1080px; overflow: hidden; }
+  #globe { position: absolute; inset: 0; }
+  #globe canvas { width: 100%; height: 100%; display: block; }
+  .layer { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+  .shade { background: radial-gradient(75% 60% at 50% 50%, rgba(5,11,30,.25), rgba(5,11,30,.88)); }
+  .gradtop { position: absolute; inset: 0 0 auto 0; height: 260px; background: linear-gradient(rgba(5,11,30,.9), transparent); }
+  .gradbot { position: absolute; inset: auto 0 0 0; height: 480px; background: linear-gradient(transparent, rgba(5,11,30,.94) 55%); }
+
+  #title { display: flex; flex-direction: column; justify-content: center; padding: 0 90px; }
+  #title h1 { font-family: var(--serif); font-size: 112px; line-height: .95; font-weight: 700; letter-spacing: -.035em; }
+  #title p { font-family: var(--serif); font-style: italic; font-size: 44px; margin-top: 30px; color: #dbe4f3; font-variation-settings: "SOFT" 100, "WONK" 1; }
+
+  .caption { position: absolute; top: 54px; left: 0; right: 0; text-align: center; font-family: var(--serif); font-size: 52px; font-weight: 600; letter-spacing: -.02em; }
+  .caption small { display: block; font-family: var(--sans); font-size: 26px; font-weight: 400; color: var(--frost); letter-spacing: 0; margin-top: 6px; }
+
+  #search { position: absolute; left: 110px; right: 110px; bottom: 80px; padding: 26px; border-radius: 28px; background: #0f1f45; border: 1px solid rgba(169,188,221,.2); box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+  #search .lbl { font-family: var(--serif); font-size: 30px; font-weight: 600; margin-bottom: 16px; }
+  #search .box { font-size: 34px; padding: 16px 22px; border-radius: 16px; background: #16295a; border: 2px solid var(--aurora); display: flex; align-items: center; gap: 14px; }
+  #search .caret { display: inline-block; width: 3px; height: 38px; background: var(--snow); margin-left: 2px; }
+  #search ul { list-style: none; padding: 0; margin: 14px 0 0; }
+  #search li { display: grid; grid-template-columns: 1fr auto; padding: 12px 16px; border-radius: 14px; }
+  #search li.on { background: rgba(255,255,255,.08); }
+  #search li b { font-size: 30px; }
+  #search li span { grid-row: 2; color: var(--frost); font-size: 22px; }
+  #search li em { grid-row: 1 / 3; grid-column: 2; align-self: center; font-style: normal; font-family: var(--serif); color: var(--candle); font-size: 34px; }
+
+  #card { position: absolute; left: 70px; right: 70px; bottom: 70px; padding: 28px 34px; border-radius: 30px; background: rgba(12,25,56,.92); border: 2px solid rgba(95,227,192,.5); box-shadow: 0 30px 80px rgba(0,0,0,.45); }
+  #card .where { font-size: 34px; color: #dbe4f3; }
+  #card .where b { color: var(--snow); }
+  #card .when { font-family: var(--serif); font-size: 34px; color: var(--frost); margin-top: 4px; }
+  #card .when span { font-size: 124px; line-height: 1; color: var(--candle); font-weight: 600; letter-spacing: -.02em; margin-right: 10px; font-variant-numeric: tabular-nums lining-nums; }
+  #card .status { font-size: 32px; font-weight: 700; color: var(--aurora); margin-top: 10px; }
+  #card .status.done { color: var(--candle); }
+  #card.glow { box-shadow: 0 0 0 var(--g, 0px) rgba(255,199,104,.35), 0 30px 80px rgba(0,0,0,.45); }
+
+  #net-small { position: absolute; left: 30px; top: 160px; width: 320px; }
+  #net-big { position: absolute; left: 50%; top: 190px; width: 660px; transform: translateX(-50%); }
+  .net .node text { font-size: 12px; }
+  #insp { position: absolute; right: 30px; top: 170px; width: 590px; height: 880px; overflow: hidden; border-radius: 24px; background: #0e1d42; border: 1px solid rgba(169,188,221,.2); box-shadow: 0 30px 80px rgba(0,0,0,.5);
+    -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
+  #insp { font-size: 18px; }
+  #insp .insp-head { padding: 24px 26px 18px; }
+  #insp .insp-head h2 { font-size: 40px; }
+  #insp .insp-concept { font-size: 24px; }
+  #insp .insp-body { font-size: 23px; overflow: hidden; padding: 18px 26px; }
+  #insp .insp-role { font-size: 25px; }
+  #insp .insp-why { font-size: 25px; }
+  #insp .insp-body h3 { font-size: 20px; margin-top: 22px; }
+  #insp .topics code { font-size: 20px; }
+  #insp .topics span, #insp .plain li { font-size: 23px; }
+  #insp .plain li::before { top: 15px; }
+  #insp .close, #insp .insp-code { display: none; }
+  #insp .insp-head { grid-template-columns: 64px 1fr; }
+
+  #end { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+  #end .mark { font-family: var(--serif); font-size: 104px; font-weight: 700; letter-spacing: -.035em; line-height: .95; }
+  #end .mark em { color: var(--candle); font-weight: 400; }
+  #end .what { font-size: 34px; color: var(--aurora); margin-top: 34px; }
+  #end .cta { margin-top: 58px; font-size: 32px; padding: 18px 36px; border-radius: 999px; background: var(--candle); color: #2a1a00; font-weight: 700; }
+</style>
+</head>
+<body>
+  <div id="globe"></div>
+  <div class="layer shade" id="shade"></div>
+
+  <section class="layer" id="title">
+    <h1>When does Santa reach <em>your city?</em></h1>
+    <p>Ask the elves.</p>
+  </section>
+
+  <section class="layer" id="find">
+    <div class="gradtop"></div><div class="gradbot"></div>
+    <div class="caption" id="cap-find">Search 6,900 cities<small>Every one gets its own link</small></div>
+    <div id="search">
+      <div class="lbl">When does Santa reach your city?</div>
+      <div class="box"><span id="typed"></span><span class="caret" id="caret"></span></div>
+      <ul id="hits"></ul>
+    </div>
+    <div id="card">
+      <div class="where" id="c-where"></div>
+      <div class="when" id="c-when"></div>
+      <div class="status" id="c-status"></div>
+    </div>
+    <div id="net-small"></div>
+  </section>
+
+  <section class="layer" id="agents">
+    <div class="caption" id="cap-agents"></div>
+    <div id="net-big"></div>
+    <div id="insp"></div>
+  </section>
+
+  <section class="layer" id="end">
+    <div class="mark">Operation<br><em>Sleigh Ride</em></div>
+    <div class="what">Find your city on the live globe</div>
+    <div class="cta">Link in the post</div>
+  </section>
+
+<script type="module">
+import { loadData, fmtTime, fmtDay, MIN } from '../assets/js/mission.js?v=3';
+import { SleighGlobe } from '../assets/js/globe.js?v=3';
+import { AgentNetwork } from '../assets/js/network.js?v=3';
+import { Inspector } from '../assets/js/inspector.js?v=3';
+import { loadCities, searchCities, localArrival } from '../assets/js/cityfinder.js?v=3';
+
+const $ = id => document.getElementById(id);
+const { mission, land } = await loadData('..');
+const cities = await loadCities('..');
+const globe = new SleighGlobe($('globe'), { mission, land, interactive: false, capture: true });
+globe.fixedZoom = 1.08; globe.offsetY = 0.06; globe.followRate = 3.2; globe.resize();
+const by = slug => cities.find(c => c.slug === slug);
+
+// ---- story
+const montage = ['mumbai-in', 'tokyo-jp', 'lagos-ng', 'london-gb', 'sao-paulo-br'].map(by);
+const ny = by('new-york-city-us');
+const T = {
+  title: [0, 3.4],
+  type: [3.4, 5.6],        // typing "Mumb"
+  montage0: 5.6, per: 1.75, // Mumbai, Tokyo, Lagos, London, Sao Paulo
+};
+T.watch = [T.montage0 + T.per * montage.length, 0];
+T.watch[1] = T.watch[0] + 9.2;
+T.agents = [T.watch[1], T.watch[1] + 7.6];
+T.end = [T.agents[1], T.agents[1] + 3.8];
+window.DURATION = T.end[1];
+
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = x => x * x * (3 - 2 * x);
+const vis = (s, [a, b], fi = .5, fo = .5) => ease(clamp((s - a) / fi)) * ease(clamp((b - s) / fo));
+const show = (id, o, lift = 0) => { const el = $(id); el.style.opacity = o.toFixed(3); if (lift) el.style.transform = `translateY(${(1 - o) * lift}px)`; };
+
+// ---- networks (static drawing from the site, pulses drawn here frame by frame)
+const small = new AgentNetwork($('net-small'), mission, () => {});
+const big = new AgentNetwork($('net-big'), mission, () => {});
+const inspector = new Inspector($('insp'), mission);
+
+function pulsesAt(net, events, v) {
+  const layer = net.svg.querySelector('.pulses');
+  let html = '';
+  const speaking = new Set();
+  for (const { e, at } of events) {
+    const p = (v - at) / 0.95;
+    if (p < 0 || p > 1) continue;
+    speaking.add(e.from);
+    const from = net.pos[e.from]; if (!from) continue;
+    const color = mission.teamById[e.from].color;
+    const dot = (x, y, r, o = 1) => `<g transform="translate(${x} ${y})" opacity="${o}"><circle r="${r * 2.2}" fill="${color}" opacity=".45" filter="url(#net-glow)"/><circle r="${r}" fill="${color}"/></g>`;
+    if (p < .45) {
+      const f = ease(p / .45);
+      html += dot(from.x + (150 - from.x) * f, from.y + (150 - from.y) * f, 4.4);
+    } else {
+      const f = ease((p - .45) / .55);
+      const targets = e.to === 'all' ? mission.team.map(m => m.id).filter(id => id !== e.from) : [e.to];
+      for (const id of targets) {
+        const t = net.pos[id]; if (!t) continue;
+        html += dot(150 + (t.x - 150) * f, 150 + (t.y - 150) * f, e.to === 'all' ? 2.8 : 4.4, e.to === 'all' ? .8 : 1);
+      }
+    }
+  }
+  layer.innerHTML = html;
+  net.setSpeaking(speaking);
+  net.bus.style.fill = html ? 'rgba(95,227,192,.16)' : '';
+}
+
+// sim time during the "watch New York" beat
+const watchSim = v => ny.t - 42 * MIN + clamp((v - T.watch[0] - 1.4) / 7.0) * 48 * MIN;
+const watchEvents = mission.events.filter(e => e.t > ny.t - 42 * MIN && e.t < ny.t + 6 * MIN)
+  .map(e => ({ e, at: T.watch[0] + 1.4 + (e.t - (ny.t - 42 * MIN)) / (48 * MIN) * 7.0 }));
+// a busy stretch of the night for the big network
+const A0 = 290 * MIN, A1 = 520 * MIN;
+const agentEvents = mission.events.filter(e => e.t > A0 && e.t < A1)
+  .map(e => ({ e, at: T.agents[0] + 0.6 + (e.t - A0) / (A1 - A0) * 3.6 }));
+
+function card(c, simT, showStatus) {
+  const a = localArrival(mission, c);
+  $('c-where').innerHTML = `Santa reaches <b>${c.name}</b>, ${c.country}`;
+  $('c-when').innerHTML = `<span>${a.time}</span>local time, ${a.day}`;
+  const st = $('c-status');
+  if (!showStatus) { st.textContent = 'Delivered from the ' + mission.stops[c.hub].n + ' hub'; st.className = 'status'; return; }
+  const d = c.t - simT;
+  if (d > 0) { st.textContent = `Santa is ${Math.max(1, Math.round(d / 60))} min away`; st.className = 'status'; }
+  else { st.textContent = 'Presents delivered!'; st.className = 'status done'; }
+}
+
+let lastCity = null, inspOpen = false;
+window.renderFrame = function (s, dt = 1 / 30) {
+  // ---- what is the globe doing?
+  let simT = mission.end, focus = null;
+  if (s < T.type[1]) { globe.mode = 'idle'; }
+  else if (s < T.watch[0]) {
+    const k = clamp(Math.floor((s - T.montage0) / T.per), 0, montage.length - 1);
+    focus = s < T.montage0 ? montage[0] : montage[k];
+    simT = focus.t + 18 * MIN;   // just after the sleigh passed: fresh trail, city glowing
+  } else if (s < T.watch[1]) {
+    focus = ny;
+    simT = watchSim(s);
+  } else { globe.mode = 'idle'; }
+
+  if (focus) {
+    if (focus !== lastCity) { globe.setMarker(focus.lat, focus.lon); globe.focusOn(focus.lat, focus.lon); lastCity = focus; }
+    if (s >= T.watch[0] + 1.4 && s < T.watch[1]) globe.mode = 'follow';
+  } else if (lastCity) { globe.setMarker(null); lastCity = null; }
+  globe.setTime(simT);
+  globe.frame(dt);
+
+  // ---- layers
+  show('shade', Math.max(vis(s, [0, T.title[1]], .01, .6), vis(s, [T.agents[0], T.end[1] + 1], .6, .01)));
+  show('title', vis(s, [.2, T.title[1]], .7, .5), 30);
+  show('find', vis(s, [T.type[0] - .3, T.watch[1]], .5, .5));
+  show('agents', vis(s, [T.agents[0], T.agents[1]], .5, .5));
+  show('end', vis(s, [T.end[0], T.end[1] + 1], .6, .01), 30);
+
+  // search box: typing, then the list
+  const typing = clamp((s - T.type[0] - .3) / 1.2);
+  const word = 'Mumb'.slice(0, Math.round(typing * 4));
+  $('typed').textContent = word;
+  $('caret').style.opacity = Math.floor(s * 2.5) % 2 ? 0 : 1;
+  const hits = word ? searchCities(cities, word, 3) : [];
+  $('hits').innerHTML = hits.map((c, i) => `<li class="${i === 0 && s > T.type[1] - .5 ? 'on' : ''}"><b>${c.name}</b><span>${c.country}</span><em>${localArrival(mission, c).time}</em></li>`).join('');
+  show('search', vis(s, [T.type[0], T.montage0 + .1], .4, .3), 20);
+
+  // captions
+  const capFind = $('cap-find');
+  if (s < T.watch[0]) capFind.innerHTML = 'Search 6,900 cities<small>Every city has its own link to share</small>';
+  else capFind.innerHTML = 'Then watch him land<small>New York City, live on the globe</small>';
+  capFind.style.opacity = s < T.watch[0] ? vis(s, [T.type[0], T.watch[0]], .4, .3) : vis(s, T.watch, .4, .4);
+
+  // the city card
+  if (s >= T.montage0 && s < T.watch[1]) {
+    const c = s < T.watch[0] ? montage[clamp(Math.floor((s - T.montage0) / T.per), 0, montage.length - 1)] : ny;
+    card(c, simT, s >= T.watch[0]);
+    const local = s < T.watch[0] ? ((s - T.montage0) % T.per) / T.per : 1;
+    const o = s < T.watch[0] ? ease(clamp(local / .12)) * ease(clamp((1 - local) / .08 + (s > T.watch[0] - T.per ? 1 : 0))) : vis(s, T.watch, .3, .4);
+    $('card').style.opacity = o;
+    const sinceDone = simT - ny.t;
+    $('card').style.setProperty('--g', s >= T.watch[0] && sinceDone > 0 ? `${Math.min(30, sinceDone / 20)}px` : '0px');
+    $('card').classList.toggle('glow', s >= T.watch[0]);
+  } else $('card').style.opacity = 0;
+
+  // small live network while watching New York
+  $('net-small').style.opacity = vis(s, [T.watch[0] + 1, T.watch[1]], .5, .4);
+  if (s >= T.watch[0] && s < T.watch[1]) pulsesAt(small, watchEvents, s);
+
+  // big network, then the Weather Elf's panel
+  if (s >= T.agents[0] - .1 && s < T.agents[1]) {
+    const k = clamp((s - T.agents[0] - 4.2) / .6);
+    $('cap-agents').innerHTML = s < T.agents[0] + 4.3
+      ? 'Every message between the AI agents<small>live, as it travels over Elf Radio</small>'
+      : 'Click an elf to see how it decides<small>its rules, its tools, everything it said</small>';
+    $('net-big').style.transform = `translateX(${-50 - 30 * ease(k)}%) scale(${1 - .2 * ease(k)})`;
+    $('net-big').style.transformOrigin = 'top center';
+    pulsesAt(big, agentEvents, s);
+    if (s > T.agents[0] + 4.2 && !inspOpen) { inspector.open('weather', A1); big.setSelected('weather'); inspOpen = true; }
+    $('insp').style.opacity = ease(k);
+    $('insp').style.transform = `translateX(${(1 - ease(k)) * 60}px)`;
+  }
+};
+
+for (let i = 0; i < 60; i++) { globe.setTime(mission.end); globe.frame(1 / 30); }
+window.READY = true;
+if (!location.search.includes('capture')) {
+  const start = performance.now();
+  const tick = now => { window.renderFrame(((now - start) / 1000) % window.DURATION, 1 / 60); requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

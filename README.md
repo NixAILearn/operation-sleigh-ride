@@ -130,17 +130,24 @@ operation-sleigh-ride/
 │       └── landdots.py      turns coastlines into globe dots
 └── teaser/
     ├── video.html           the square teaser, rendered in the browser
+    ├── cities.html          the "find your city" clip
     └── record.py            records it frame by frame into an MP4
 ```
 
 ## The teaser video
 
-The 1080×1080 teaser is rendered from `teaser/video.html` by `teaser/record.py`, frame by frame, so it is perfectly smooth. The soundtrack was generated locally with the open ACE-Step 1.5 music model in ComfyUI.
+There are two 1080×1080 clips, rendered frame by frame by `teaser/record.py`, so they are perfectly smooth:
+
+- `teaser/video.html` → `operation-sleigh-ride-teaser.mp4`, the main teaser
+- `teaser/cities.html` → `operation-sleigh-ride-find-your-city.mp4`, the city finder, agent network and elf panel
+
+Both soundtracks were generated locally with the open ACE-Step 1.5 music model in ComfyUI.
 
 ```bash
 pip install playwright && playwright install chromium
 python -m http.server 8000 &
 python teaser/record.py
+python teaser/record.py --url http://localhost:8000/teaser/cities.html --out teaser/operation-sleigh-ride-find-your-city.mp4
 ```
 
 ## Ideas for phase 2
