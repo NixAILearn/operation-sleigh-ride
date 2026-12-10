@@ -72,7 +72,9 @@ Because the simulation is recorded, the site needs no server and no API keys, so
 
 The elves can also think with a real language model on your own computer. The code still decides *when* an elf must act and does all the maths; the model chooses *which tool to call* and *what to say*. Every answer is checked: a bad one gets one retry with feedback, then the elf falls back to its rule, and safety rules in code can overrule the model (for example, it can't keep exhausted reindeer flying or ignore a 95% storm). The site then shows each tool call, override and fallback, plus the model's reasoning in the elf panel.
 
-See [simulation/RUN_WITH_LM_STUDIO.md](simulation/RUN_WITH_LM_STUDIO.md). Tested with Gemma 4 12B: about 110 decisions, roughly 10 minutes on a Mac.
+See [simulation/RUN_WITH_LM_STUDIO.md](simulation/RUN_WITH_LM_STUDIO.md).
+
+**The night on the live site was planned this way:** Gemma 4 12B running locally in LM Studio on a Mac made 93 decisions in about 5 minutes of thinking, with a real human answering as Santa. One answer failed its self-check and was replaced by the rule; the site marks it.
 
 ### What's real and what's pretend
 

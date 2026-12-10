@@ -22,12 +22,18 @@ export function toolLine(e, detailed = false) {
   return `<div class="msg-tool"><code>${esc(toolCall(e.tool))}</code>${badge}${note}</div>`;
 }
 
+// "google/gemma-4-12b-qat" -> "Gemma 4 12B"
+export function prettyModel(id = '') {
+  const base = id.split('/').pop().replace(/-(qat|gguf|mlx|instruct|it)\b/gi, '').replace(/-\d+bit/gi, '');
+  return base.split(/[-_]/).map(w => /^\d+(\.\d+)?b$/i.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+}
+
 // null for the rule-based night; details when a language model made the calls
 export function brainInfo(mission) {
   const b = mission.meta.brain;
   if (!b || b.kind === 'rules') return null;
   return {
-    model: b.model, calls: b.calls, overrides: b.overrides, fallbacks: b.fallbacks,
+    model: prettyModel(b.model), modelId: b.model, calls: b.calls, overrides: b.overrides, fallbacks: b.fallbacks,
     minutes: Math.max(1, Math.round((b.seconds || 0) / 60)), tokens: b.tokens,
   };
 }
