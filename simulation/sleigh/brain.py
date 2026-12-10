@@ -109,7 +109,8 @@ STYLE = (
     "You talk on Elf Radio, the team's shared channel. Messages are short (under 35 words), warm, "
     "a little playful, and concrete: mention the city or numbers when useful. No emojis, no hashtags, "
     "no quotation marks around the whole message. Speak in first person as yourself. "
-    "Use only the facts in the situation: never invent places, times or numbers."
+    "Use only the facts in the situation: never invent places, times or numbers. "
+    "Pick the action that best fits this exact situation; don't just repeat your last plan."
 )
 
 
@@ -138,7 +139,9 @@ class LLMBrain(RuleBrain):
         )
         memory = elf.recent_messages(t)
         mem = "\n".join(f"- {m}" for m in memory) or "- (nothing yet)"
-        user = f"Mission time: {elf.clock(t)}\n\nSituation:\n{situation}\n\nRecent Elf Radio messages:\n{mem}\n\nDecide now."
+        mine = "\n".join(f"- {h}" for h in elf.history[-4:]) or "- (none yet)"
+        user = (f"Mission time: {elf.clock(t)}\n\nSituation:\n{situation}\n\nRecent Elf Radio messages:\n{mem}\n\n"
+                f"Your own last decisions:\n{mine}\n\nDecide now.")
         return system, user
 
     def schema(self, tools: list[Tool]) -> dict:
@@ -234,7 +237,7 @@ class LLMBrain(RuleBrain):
 
     def summary(self) -> dict:
         s = self.stats
-        return {"kind": self.kind, "model": self.model, "calls": s["calls"], "tokens": s["tokens"],
+        return {"kind": self.kind, "model": getattr(self, "served", None) or self.model, "calls": s["calls"], "tokens": s["tokens"],
                 "seconds": round(s["seconds"]), "fallbacks": s["fallbacks"], "overrides": s["overrides"]}
 
 
@@ -249,6 +252,7 @@ class LMStudioBrain(LLMBrain):
         self.temperature = temperature
         self.think = think
         self.structured = True
+        self.served = None
         self.model = model or self.first_model()
 
     def _post(self, path: str, body: dict | None = None, timeout: int = 180):
@@ -268,7 +272,9 @@ class LMStudioBrain(LLMBrain):
             base = self.url.rsplit("/v1", 1)[0]
             with urllib.request.urlopen(base + "/api/v0/models", timeout=10) as r:
                 info = json.loads(r.read())["data"]
-            loaded = [m["id"] for m in info if m.get("state") == "loaded" and m.get("type") in ("llm", "vlm")]
+            skip = ("embed", "voxtral", "whisper", "phonon", "tts")
+            loaded = [m["id"] for m in info if m.get("state") == "loaded" and m.get("type") in ("llm", "vlm")
+                      and not any(x in m["id"].lower() for x in skip)]
             if loaded:
                 print(f"Using model: {loaded[0]}  (already loaded in LM Studio; pick another with --model)")
                 return loaded[0]
@@ -304,6 +310,7 @@ class LMStudioBrain(LLMBrain):
                 r = self._post("/chat/completions", body)
             else:
                 raise
+        self.served = r.get("model") or self.served
         msg = r["choices"][0]["message"]
         # some thinking models put the whole answer in the reasoning field
         text = msg.get("content") or msg.get("reasoning_content") or msg.get("reasoning") or ""

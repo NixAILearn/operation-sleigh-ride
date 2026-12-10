@@ -94,6 +94,7 @@ class Elf:
         self.last_spoke = -1e12
         self.topics: list[str] = []
         self.actions: dict[str, Tool] = {}
+        self.history: list[str] = []
         NAMES[self.id] = self.name
         self.subscribe()
 
@@ -114,7 +115,10 @@ class Elf:
 
     # ---- thinking ------------------------------------------------------
     def decide(self, t: float, situation: str, tools: list[Tool], fallback: Decision, check=None) -> Decision:
-        return self.brain.decide(self, t, situation, tools, fallback, check)
+        d = self.brain.decide(self, t, situation, tools, fallback, check)
+        where = self.state.current.name if self.state.current else "North Pole"
+        self.history.append(f"{where}: {d.action}({', '.join(f'{k}={v}' for k, v in d.args.items())})")
+        return d
 
     def override(self, d: Decision, action: str, args: dict, message: str, note: str) -> Decision:
         """A safety rule in code overrules the brain."""
@@ -588,8 +592,11 @@ class RouteElf(Elf):
         direction = self.rng.choice(["north", "south", "east", "west"])
         sev = msg.data.get("severity", 0.8)
         d = self.decide(msg.t + 0.7 * MIN,
-                        f"The Weather Elf warns: {msg.text} The schedule has a few minutes of slack in this time zone. "
-                        f"Reroutes so far tonight added {self.state.weather_minutes} minutes. Decide how to handle it.",
+                        f"The Weather Elf warns: {msg.text} "
+                        f"Storm size: {'large' if sev >= 0.88 else 'medium' if sev >= 0.78 else 'small'}. Detours usually cost "
+                        f"{'7-12' if sev >= 0.88 else '4-7' if sev >= 0.78 else '2-4'} minutes; you can go north, south, east or west of it. "
+                        f"The schedule has a few minutes of slack in this time zone. Reroutes so far tonight added "
+                        f"{self.state.weather_minutes} minutes. Decide how to handle it.",
                         [self.reroute, self.hold],
                         say_rule("reroute", self.alts.next().format(dir=direction, n=n), direction=direction, extra_minutes=n))
         if d.action == "hold_course" and sev >= 0.9:
@@ -639,7 +646,8 @@ class LoaderElf(Elf):
         if s.sack < 0.12 and s.kids_done < s.total_kids * 0.97:
             left = s.total_kids - s.kids_done
             d = self.decide(msg.t + 0.4 * MIN,
-                            f"The sack is down to {s.sack:.0%} over {hub.name}. {fmt_big(left)} presents still to deliver tonight. "
+                            f"The sack is {'nearly empty' if s.sack < 0.02 else f'down to {s.sack:.0%}'} over {hub.name}. "
+                            f"{fmt_big(left)} presents still to deliver tonight. "
                             f"A full pod carries {fmt_big(s.sack_capacity)} presents (90 seconds to dock); a half pod is quicker (50 seconds).",
                             [self.refill],
                             say_rule("call_refill_pod", f"Sack below 12%. Refill pod #{s.reloads + 1} docked over {hub.name}: "
@@ -743,6 +751,7 @@ class WellnessElf(Elf):
         self.listen("mission.preflight", self.preflight)
         self.listen("stop.arrived", self.on_stop)
         self.team = 0
+        self.off_lead = {i: -1e9 for i in range(len(self.TEAMS))}   # when each pair last left the front
         self.next_cookie_mark = 150e6
         self.cookie_note = 0
         self.asked_at = 101.0
@@ -763,8 +772,11 @@ class WellnessElf(Elf):
         s.stamina -= hub.homes / s.total_homes * 520 * (0.85 + 0.3 * self.rng.random())
         if s.stamina < 35 and s.stamina <= self.asked_at - 4:
             self.asked_at = s.stamina
-            nxt = self.TEAMS[(self.team + 1) % len(self.TEAMS)]
-            resting = [p for i, p in enumerate(self.TEAMS) if i != self.team]
+            rest_h = {i: (msg.t - self.off_lead[i]) / 3600 for i in range(len(self.TEAMS)) if i != self.team}
+            best = max(rest_h, key=rest_h.get)
+            nxt = self.TEAMS[best]
+            resting = [f"{self.TEAMS[i]} ({'fully rested' if h >= 3 else f'rested {h:.1f} h, still tired' if h < 1.5 else f'rested {h:.1f} h'})"
+                       for i, h in sorted(rest_h.items(), key=lambda x: -x[1])]
             fallback = (say_rule("swap_reindeer", f"Lead pair at {s.stamina:.0f}% stamina. Swapping in {nxt}. Team back to 100%.",
                                  pair=nxt.lower())
                         if s.stamina < 30 else say_rule("keep_flying", "", reason="still above 30%"))
@@ -778,8 +790,13 @@ class WellnessElf(Elf):
                                   "keep_flying refused: stamina below 20%")
             if d.action == "swap_reindeer":
                 chosen = next((i for i, p in enumerate(self.TEAMS) if p.lower() == d.args.get("pair")), None)
-                if chosen is None or chosen == self.team:
-                    chosen = (self.team + 1) % len(self.TEAMS)
+                if chosen is None or chosen == self.team or rest_h.get(chosen, 0) < 1.0:
+                    # safety rule: a pair that rested less than an hour can't take the lead
+                    d = self.override(d, "swap_reindeer", {"pair": nxt.lower()},
+                                      f"Lead pair at {s.stamina:.0f}%. Safety rule: only rested reindeer lead. {nxt} take the front.",
+                                      "chosen pair hadn't rested an hour")
+                    chosen = best
+                self.off_lead[self.team] = msg.t
                 self.team = chosen
                 s.swaps += 1
                 s.stamina = 100.0
@@ -826,7 +843,7 @@ class NightWatchElf(Elf):
     short = "Night Watch"
     rules = [
         "At each stop there's a 45% chance something unexpected happens.",
-        "Always has a Plan B: wait, approach another way, or switch delivery method.",
+        "Always has a Plan B that fits the surprise: wait and come back, a very quiet approach, a different way in, or a small kind extra (a chew toy for a dog, a note for a kid).",
         "Never wakes anyone, never scares a pet.",
         "Waits 65 minutes between reports.",
     ]
